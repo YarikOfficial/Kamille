@@ -15,7 +15,11 @@ void uci_repl(position_t *pos) {
     while (uci_repl_running) {
         uci_poll();
 
-        if (search_running) search_step(pos);
+        if (search_running) {
+            move_t best_move = search(pos, 1);
+            printf("%d %d - %d %d\n", best_move.from.file, best_move.from.rank,
+                                      best_move.to.file, best_move.to.rank);
+        }
     }
 }
 

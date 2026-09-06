@@ -14,6 +14,6 @@ typedef struct move_s {
     bool en_passant : 1;
 } move_t;
 
-void make_move(position_t* pos, move_t *move);
+void make_move(position_t *pos, move_t *move);
 
-void unmake_move();
+void unmake_move(position_t *pos);

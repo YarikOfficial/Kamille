@@ -1,3 +1,5 @@
+#include <tgmath.h>
+
 #include "make_move.h"
 #include "position.h"
 
@@ -93,4 +95,8 @@ void make_move(position_t* pos, move_t *move)
     
     // Чередование игрока
     pos->side_to_move = -pos->side_to_move;
+}
+
+void unmake_move(position_t *pos) {
+
 }

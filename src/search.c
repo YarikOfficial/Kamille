@@ -2,16 +2,55 @@
 
 #include "move_generator.h"
 #include "make_move.h"
+#include "evaluate.h"
 
-void search_step(position_t *pos) {
-    move_vector_t *moves = generate_moves();
+#include <limits.h>
 
-    for (int i = 0; i < moves->count; ++i) {
-        move_t *move = &moves.array[i];
+
+int negamax(position_t *pos, int depth) {
+    if (depth == 0) return evaluate(pos);
+
+    move_vector_t *moves = generate_moves(pos);
+    int max = INT_MIN;
+
+    for (int i = 0; i < moves->size; ++i) {
+        move_t *move = &moves->array[i];
+
         make_move(pos, move);
+
+        int score = -negamax(pos, depth - 1);
+
+        unmake_move(pos);
+
+        if (score > max) max = score;
     }
+
+    move_vector_free(moves);
+
+    return max;
 }
 
-void negamax(position_t *pos, int depth) {
-    if (depth == 0) evaluate(pos);
+move_t search(position_t *pos, int depth) {
+    move_vector_t *moves = generate_moves(pos);
+    move_t best_move;
+    int max = INT_MIN;
+
+    for (int i = 0; i < moves->size; ++i) {
+        move_t *move = &moves->array[i];
+
+        make_move(pos, move);
+
+        int score = -negamax(pos, depth - 1);
+
+        unmake_move(pos);
+
+        if (score > max) {
+            max = score;
+            best_move = *move;
+        }
+    }
+
+    move_vector_free(moves);
+
+    return best_move;
 }

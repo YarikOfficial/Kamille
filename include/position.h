@@ -6,8 +6,8 @@
 #define BOARD_FILE_COUNT 8
 #define BOARD_RANK_COUNT 8
 
-#define BLACK -1;
-#define WHITE 1;
+#define BLACK -1
+#define WHITE 1
 
 typedef enum {
     PIECE_NONE,
@@ -20,8 +20,8 @@ typedef enum {
 } piece_t;
 
 typedef struct square_s {
-    int8_t file;
-    int8_t rank;
+    int8_t rank; // Строка
+    int8_t file; // Столбец
 } square_t;
 
 typedef struct position_s {

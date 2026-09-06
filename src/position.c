@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "position.h"
 
 void position_init(position_t *pos) {
