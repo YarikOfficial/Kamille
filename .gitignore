@@ -1,0 +1,8 @@
+build/
+*.temp
+*.tmp
+*.exe
+*.o
+*.out
+*.a
+*.dll

@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.20)
+project(Kamille LANGUAGES C)
+
+add_executable(Kamille 
+    src/main.c
+    src/evaluate.c
+    src/make_move.c
+    src/move_generator.c
+    src/position.c
+    src/search.c
+    src/uci.c
+)
+
+target_include_directories(Kamille
+    PUBLIC
+        include
+)
