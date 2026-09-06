@@ -1,4 +1,4 @@
-#include <tgmath.h>
+#include <stdlib.h>
 
 #include "make_move.h"
 #include "position.h"

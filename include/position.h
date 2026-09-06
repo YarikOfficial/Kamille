@@ -9,7 +9,7 @@
 #define BLACK -1
 #define WHITE 1
 
-typedef enum {
+typedef enum : int8_t {
     PIECE_NONE,
     PIECE_PAWN,
     PIECE_KNIGHT,
