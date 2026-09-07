@@ -21,7 +21,7 @@ int negamax(position_t *pos, int depth) {
 
         int score = -negamax(pos, depth - 1);
 
-        unmake_move(pos, old_flags, move);
+        unmake_move(pos, move);
 
         if (score > max) max = score;
     }
@@ -44,7 +44,7 @@ move_t search(position_t *pos, int depth) {
 
         int score = -negamax(pos, depth - 1);
 
-        unmake_move(pos, old_flags, move);
+        unmake_move(pos, move);
 
         if (score > max) {
             max = score;
