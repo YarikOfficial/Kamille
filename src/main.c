@@ -1,5 +1,3 @@
-#include <stdio.h>
-
 #include "position.h"
 #include "uci.h"
 

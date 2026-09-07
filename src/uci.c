@@ -16,9 +16,9 @@ void uci_repl(position_t *pos) {
         uci_poll();
 
         if (search_running) {
-            move_t best_move = search(pos, 1);
-            printf("%d %d - %d %d\n", best_move.from.file, best_move.from.rank,
-                                      best_move.to.file, best_move.to.rank);
+            move_t best_move = search(pos, 3);
+            printf("Best move: %c%d - %c%d\n", best_move.from.file + 'a', best_move.from.rank + 1,
+                                      best_move.to.file + 'a', best_move.to.rank + 1);
         }
     }
 }

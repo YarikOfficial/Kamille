@@ -1,5 +1,4 @@
 #include <limits.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 #include "evaluate.h"
@@ -9,10 +8,10 @@ int evaluate(position_t *pos) {
     for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank)
     for (int file = 0; file < BOARD_FILE_COUNT; ++file)
     {
-        if (pos->board[rank][file] == 0) continue;
+        if (type(get_piece(pos, (square_t){rank, file})) == PIECE_NONE) continue;
 
         int piece_value = 0;
-        switch (abs(pos->board[rank][file]))
+        switch (type(get_piece(pos, (square_t){rank, file})))
         {
         case PIECE_PAWN:
             piece_value = 100;
@@ -30,18 +29,16 @@ int evaluate(position_t *pos) {
             piece_value = 900;
             break;
         case PIECE_KING:
-            piece_value = 0;
+            piece_value = 9999999;
             break;
         default:
             break;
         }
 
-        if (pos->board[rank][file] < 0) piece_value = -piece_value;
+        if (color(get_piece(pos, (square_t){rank, file})) == COLOR_BLACK) piece_value = -piece_value;
 
         eval += piece_value;
     }
-
-    printf("Eval: %d\n", eval);
     
     return eval;
 }

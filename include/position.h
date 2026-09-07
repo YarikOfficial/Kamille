@@ -2,12 +2,37 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdlib.h>
 
 #define BOARD_FILE_COUNT 8
 #define BOARD_RANK_COUNT 8
 
-#define BLACK -1
-#define WHITE 1
+#define WHITE_KS_KING_CASTLE (square_t){.rank = 0, .file = 6}
+#define WHITE_QS_KING_CASTLE (square_t){.rank = 0, .file = 2}
+#define BLACK_KS_KING_CASTLE (square_t){.rank = 7, .file = 6}
+#define BLACK_QS_KING_CASTLE (square_t){.rank = 7, .file = 2}
+
+#define WHITE_KS_ROOK_CASTLE (square_t){.rank = 0, .file = 5}
+#define WHITE_QS_ROOK_CASTLE (square_t){.rank = 0, .file = 3}
+#define BLACK_KS_ROOK_CASTLE (square_t){.rank = 7, .file = 5}
+#define BLACK_QS_ROOK_CASTLE (square_t){.rank = 7, .file = 3}
+
+#define WHITE_KS_ROOK (square_t){.rank = 0, .file = 7}
+#define WHITE_QS_ROOK (square_t){.rank = 0, .file = 0}
+#define BLACK_KS_ROOK (square_t){.rank = 7, .file = 7}
+#define BLACK_QS_ROOK (square_t){.rank = 7, .file = 0}
+
+#define WHITE_PAWN_PROMOTION_RANK 7
+#define BLACK_PAWN_PROMOTION_RANK 0
+
+#define WHITE_PAWN_START_RANK 1
+#define BLACK_PAWN_START_RANK 6
+
+typedef enum : int8_t {
+    COLOR_BLACK = -1,
+    COLOR_NONE = 0,
+    COLOR_WHITE = 1
+} color_t;
 
 typedef enum : int8_t {
     PIECE_NONE,
@@ -40,3 +65,44 @@ typedef struct position_s {
 } position_t;
 
 void position_init(position_t *pos);
+
+void position_print(position_t *pos);
+
+static inline piece_t type(piece_t piece) {
+    return abs(piece);
+}
+
+static inline color_t color(piece_t piece) {
+    return piece == 0 ? COLOR_NONE : piece > 0 ? COLOR_WHITE : COLOR_BLACK;
+}
+
+static inline piece_t get_piece(position_t *pos, square_t square) {
+    return pos->board[square.rank][square.file];
+}
+
+static inline void set_piece(position_t *pos, square_t square, piece_t piece) {
+    pos->board[square.rank][square.file] = piece;
+}
+
+static inline bool match_piece(piece_t a, piece_t b) {
+    return type(a) == type(b);
+}
+
+static inline bool match_square(square_t a, square_t b) {
+    return (a.rank == b.rank) && (a.file == b.file);
+}
+
+static inline void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
+    set_piece(pos, to, piece);
+    set_piece(pos, from, PIECE_NONE);
+}
+
+static inline void unmove_piece(position_t *pos, square_t from, square_t to, 
+                         piece_t piece, piece_t capture) {
+    set_piece(pos, to, capture);
+    set_piece(pos, from, piece);
+}
+
+static inline bool is_white_move(position_t *pos) {
+    return pos->flags.side_to_move == COLOR_WHITE;
+}
