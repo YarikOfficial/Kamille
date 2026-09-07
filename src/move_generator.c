@@ -250,8 +250,8 @@ move_vector_t* generate_moves(position_t *pos)
     for (int file = 0; file < BOARD_FILE_COUNT; ++file)
     {
         if (pos->board[rank][file] == 0) continue;
-        if (pos->side_to_move == WHITE && pos->board[rank][file] < 0) continue;
-        if (pos->side_to_move == BLACK && pos->board[rank][file] > 0) continue;
+        if (pos->flags.side_to_move == WHITE && pos->board[rank][file] < 0) continue;
+        if (pos->flags.side_to_move == BLACK && pos->board[rank][file] > 0) continue;
 
         square_t cur_square = {.rank = rank, .file = file};
         piece_t cur_piece = pos->board[rank][file];

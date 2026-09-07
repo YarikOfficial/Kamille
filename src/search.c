@@ -16,11 +16,12 @@ int negamax(position_t *pos, int depth) {
     for (int i = 0; i < moves->size; ++i) {
         move_t *move = &moves->array[i];
 
+        position_flags_t old_flags = pos->flags;
         make_move(pos, move);
 
         int score = -negamax(pos, depth - 1);
 
-        unmake_move(pos);
+        unmake_move(pos, old_flags, move);
 
         if (score > max) max = score;
     }
@@ -38,11 +39,12 @@ move_t search(position_t *pos, int depth) {
     for (int i = 0; i < moves->size; ++i) {
         move_t *move = &moves->array[i];
 
+        position_flags_t old_flags = pos->flags;
         make_move(pos, move);
 
         int score = -negamax(pos, depth - 1);
 
-        unmake_move(pos);
+        unmake_move(pos, old_flags, move);
 
         if (score > max) {
             max = score;

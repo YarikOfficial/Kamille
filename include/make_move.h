@@ -16,4 +16,4 @@ typedef struct move_s {
 
 void make_move(position_t *pos, move_t *move);
 
-void unmake_move(position_t *pos);
+void unmake_move(position_t *pos, position_flags_t old_flags, move_t* move);

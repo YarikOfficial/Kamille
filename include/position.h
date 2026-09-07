@@ -24,8 +24,7 @@ typedef struct square_s {
     int8_t file; // Столбец
 } square_t;
 
-typedef struct position_s {
-    int8_t board[BOARD_RANK_COUNT][BOARD_FILE_COUNT];
+typedef struct position_flags_s{
     int8_t side_to_move; // -1 or +1 
     uint64_t half_moves;
     square_t en_passant_target;
@@ -33,6 +32,11 @@ typedef struct position_s {
     bool can_white_ks_castle : 1;
     bool can_black_qs_castle : 1;
     bool can_black_ks_castle : 1;
+} position_flags_t;
+
+typedef struct position_s {
+    position_flags_t flags;
+    int8_t board[BOARD_RANK_COUNT][BOARD_FILE_COUNT];
 } position_t;
 
 void position_init(position_t *pos);
