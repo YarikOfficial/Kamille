@@ -17,25 +17,34 @@ void uci_repl(position_t *pos) {
 
         if (search_running) {
             move_t best_move = search(pos, 3);
-            printf("Best move: %c%d - %c%d\n", best_move.from.file + 'a', best_move.from.rank + 1,
+            printf("bestmove %c%d%c%d\n", best_move.from.file + 'a', best_move.from.rank + 1,
                                       best_move.to.file + 'a', best_move.to.rank + 1);
+            fflush(stdout);
+            search_running = false; // TEMP
         }
     }
 }
 
 void uci_poll() {
     char command[COMMAND_LIMIT];
-    scanf("%s", &command);
 
-    if (strcmp(command, "quit") == 0)                uci_quit();
-    else if (strcmp(command, "uci") == 0)            uci_uci();
-    else if (strcmp(command, "ucinewgame") == 0)     uci_newgame();
-    else if (strcmp(command, "isready") == 0)        uci_isready();
-    else if (strcmp(command, "setoption") == 0)      uci_setoption();
-    else if (strcmp(command, "position") == 0)       uci_position();
-    else if (strcmp(command, "go") == 0)             uci_go();
-    else if (strcmp(command, "stop") == 0)           uci_stop();
-    else if (strcmp(command, "ponderhit") == 0)      uci_ponderhit();
+    if (fgets(command, sizeof(command), stdin) == NULL) {
+        uci_repl_running = false;
+        return;
+    }
+    command[strlen(command) - 1] = '\0';
+
+    char *cmd = strtok(command, " \r\n"); // TEMP
+
+    if (strcmp(cmd, "quit") == 0)                uci_quit();
+    else if (strcmp(cmd, "uci") == 0)            uci_uci();
+    else if (strcmp(cmd, "ucinewgame") == 0)     uci_newgame();
+    else if (strcmp(cmd, "isready") == 0)        uci_isready();
+    else if (strcmp(cmd, "setoption") == 0)      uci_setoption();
+    else if (strcmp(cmd, "position") == 0)       uci_position();
+    else if (strcmp(cmd, "go") == 0)             uci_go();
+    else if (strcmp(cmd, "stop") == 0)           uci_stop();
+    else if (strcmp(cmd, "ponderhit") == 0)      uci_ponderhit();
 }
 
 void uci_quit() {
@@ -43,7 +52,10 @@ void uci_quit() {
 }
 
 void uci_uci() {
+    puts("id name Kamille");
+    puts("id author Yarik and Kris");
     puts("uciok");
+    fflush(stdout);
 }
 
 void uci_newgame() {
@@ -52,6 +64,7 @@ void uci_newgame() {
 
 void uci_isready() {
     puts("readyok");
+    fflush(stdout);
 }
 
 void uci_setoption() {

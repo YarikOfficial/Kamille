@@ -22,10 +22,10 @@ int negamax(position_t *pos, int depth) {
 
         int score = -negamax(pos, depth - 1);
 
-        if (abs(move->piece) == PIECE_QUEEN) {
-            position_print(pos);
-            printf("eval: %d\n", evaluate(pos));
-        }
+        // if (abs(move->piece) == PIECE_QUEEN) {
+        //     position_print(pos);
+        //     printf("eval: %d\n", evaluate(pos));
+        // }
 
         unmake_move(pos, old_flags, move);
 
@@ -41,8 +41,9 @@ move_t search(position_t *pos, int depth) {
     move_vector_t *moves = generate_moves(pos);
     move_t best_move;
     int max = INT_MIN;
-    position_print(pos);
-    printf("Eval: %d\n", evaluate(pos));
+
+    // position_print(pos);
+    // printf("Eval: %d\n", evaluate(pos));
 
     for (int i = 0; i < moves->size; ++i) {
         move_t *move = &moves->array[i];
@@ -65,10 +66,10 @@ move_t search(position_t *pos, int depth) {
 
     move_vector_free(moves);
 
-    make_move(pos, &best_move);
+    // make_move(pos, &best_move);
 
-    position_print(pos);
-    printf("Eval: %d\n", evaluate(pos));
+    // position_print(pos);
+    // printf("Eval: %d\n", evaluate(pos));
 
     return best_move;
 }
