@@ -22,6 +22,8 @@
 #define BLACK_KS_ROOK (square_t){.rank = 7, .file = 7}
 #define BLACK_QS_ROOK (square_t){.rank = 7, .file = 0}
 
+#define SQUARE_NONE (square_t){.rank = -1, .file = -1}
+
 #define WHITE_PAWN_PROMOTION_RANK 7
 #define BLACK_PAWN_PROMOTION_RANK 0
 
@@ -108,3 +110,5 @@ static inline void unmove_piece(position_t *pos, square_t from, square_t to,
 static inline bool is_white_move(position_t *pos) {
     return pos->flags.side_to_move == COLOR_WHITE;
 }
+
+char piece_to_char(piece_t piece);
