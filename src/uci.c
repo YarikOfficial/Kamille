@@ -13,7 +13,7 @@ void uci_repl(position_t *pos) {
     uci_repl_running = true;
 
     while (uci_repl_running) {
-        uci_poll();
+        uci_poll(pos);
 
         if (search_running) {
             move_t best_move = search(pos, 3);
@@ -25,23 +25,24 @@ void uci_repl(position_t *pos) {
     }
 }
 
-void uci_poll() {
-    char command[COMMAND_LIMIT];
+void uci_poll(position_t *pos) {
+    char input[COMMAND_LIMIT];
 
-    if (fgets(command, sizeof(command), stdin) == NULL) {
+    if (fgets(input, COMMAND_LIMIT, stdin) == NULL) {
         uci_repl_running = false;
         return;
     }
-    command[strlen(command) - 1] = '\0';
+    input[COMMAND_LIMIT - 1] = '\0';
 
-    char *cmd = strtok(command, " \r\n"); // TEMP
+    // Команда
+    char *cmd = strtok(input, UCI_INPUT_DELIM);
 
     if (strcmp(cmd, "quit") == 0)                uci_quit();
     else if (strcmp(cmd, "uci") == 0)            uci_uci();
     else if (strcmp(cmd, "ucinewgame") == 0)     uci_newgame();
     else if (strcmp(cmd, "isready") == 0)        uci_isready();
     else if (strcmp(cmd, "setoption") == 0)      uci_setoption();
-    else if (strcmp(cmd, "position") == 0)       uci_position();
+    else if (strcmp(cmd, "position") == 0)       uci_position(pos);
     else if (strcmp(cmd, "go") == 0)             uci_go();
     else if (strcmp(cmd, "stop") == 0)           uci_stop();
     else if (strcmp(cmd, "ponderhit") == 0)      uci_ponderhit();
@@ -71,8 +72,19 @@ void uci_setoption() {
 
 }
 
-void uci_position() {
+void uci_position(position_t *pos) {
+    char *opt = strtok(NULL, UCI_INPUT_DELIM);
 
+    if (opt == NULL) return;
+
+    if (strcmp(opt, "startpos") == 0) {
+        position_set_fen(pos, POSITION_STARTPOS_FEN);
+    }
+    else if (strcmp(opt, "fen") == 0) {
+        char *fen = strtok(NULL, UCI_INPUT_DELIM);
+        if (fen == NULL) return;
+        position_set_fen(pos, fen);
+    }
 }
 
 void uci_go() {

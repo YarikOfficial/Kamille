@@ -28,6 +28,8 @@
 #define WHITE_PAWN_START_RANK 1
 #define BLACK_PAWN_START_RANK 6
 
+#define POSITION_STARTPOS_FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
 typedef enum : int8_t {
     COLOR_BLACK = -1,
     COLOR_NONE = 0,
@@ -64,9 +66,9 @@ typedef struct position_s {
     int8_t board[BOARD_RANK_COUNT][BOARD_FILE_COUNT];
 } position_t;
 
-void position_init(position_t *pos);
-
 void position_print(position_t *pos);
+
+void position_set_fen(position_t *pos, const char *fen);
 
 static inline piece_t type(piece_t piece) {
     return abs(piece);
