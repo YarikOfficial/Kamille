@@ -1,7 +1,9 @@
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "move_generator.h"
+#include "make_move.h"
 #include "position.h"
 
 move_vector_t* move_vector_init() {
@@ -192,48 +194,56 @@ int get_bishop_moves(position_t* pos, square_t* targets, square_t cur_square, pi
 {
     int counter = 0;
 
-    int rank = cur_square.rank;
-    int file = cur_square.file;
-    while (rank > 0 && file > 0)
+    int rank = cur_square.rank - 1;
+    int file = cur_square.file - 1;
+    while (rank >= 0 && file >= 0)
     {
-        if (pos->board[rank--][file--] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank--;
+        file--;
         counter++;
     }
-    rank = cur_square.rank;
-    file = cur_square.file;
-    while (rank > 0 && file < BOARD_FILE_COUNT)
+    rank = cur_square.rank - 1;
+    file = cur_square.file + 1;
+    while (rank >= 0 && file < BOARD_FILE_COUNT)
     {
-        if (pos->board[rank--][file++] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank--;
+        file++;
         counter++;
     }
-    rank = cur_square.rank;
-    file = cur_square.file;
-    while (rank < BOARD_FILE_COUNT && file >0)
+    rank = cur_square.rank + 1;
+    file = cur_square.file - 1;
+    while (rank < BOARD_FILE_COUNT && file >= 0)
     {
-        if (pos->board[rank++][file--] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank++;
+        file--;
         counter++;
     }
-    rank = cur_square.rank;
-    file = cur_square.file;
+    rank = cur_square.rank + 1;
+    file = cur_square.file + 1;
     while (rank < BOARD_FILE_COUNT && file < BOARD_FILE_COUNT)
     {
-        if (pos->board[rank++][file++] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank++;
+        file++;
         counter++;
     }
 
@@ -244,48 +254,52 @@ int get_rook_moves(position_t* pos, square_t* targets, square_t cur_square, piec
 {
     int counter = 0;
 
-    int rank = cur_square.rank;
+    int rank = cur_square.rank - 1;
     int file = cur_square.file;
     while (rank > 0)
     {
-        if (pos->board[rank--][file] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank--;
         counter++;
     }
-    rank = cur_square.rank;
+    rank = cur_square.rank + 1;
     file = cur_square.file;
     while (rank < BOARD_RANK_COUNT)
     {
-        if (pos->board[rank++][file] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank++;
         counter++;
     }
     rank = cur_square.rank;
-    file = cur_square.file;
+    file = cur_square.file - 1;
     while (file > 0)
     {
-        if (pos->board[rank][file--] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        file--;
         counter++;
     }
     rank = cur_square.rank;
-    file = cur_square.file;
+    file = cur_square.file + 1;
     while (file < BOARD_RANK_COUNT)
     {
-        if (pos->board[rank][file++] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        file++;
         counter++;
     }
     
@@ -296,93 +310,104 @@ int get_rook_moves(position_t* pos, square_t* targets, square_t cur_square, piec
 int get_queen_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece)
 {
     int counter = 0;
-    int rank = cur_square.rank;
-    int file = cur_square.file;
-
-    while (rank > 0 && file > 0)
+    int rank = cur_square.rank - 1;
+    int file = cur_square.file - 1;
+    while (rank >= 0 && file >= 0)
     {
-        if (pos->board[rank--][file--] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank--;
+        file--;
         counter++;
     }
-    rank = cur_square.rank;
-    file = cur_square.file;
-    while (rank > 0 && file < BOARD_FILE_COUNT)
+    rank = cur_square.rank - 1;
+    file = cur_square.file + 1;
+    while (rank >= 0 && file < BOARD_FILE_COUNT)
     {
-        if (pos->board[rank--][file++] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank--;
+        file++;
         counter++;
     }
-    rank = cur_square.rank;
-    file = cur_square.file;
-    while (rank < BOARD_FILE_COUNT && file >0)
+    rank = cur_square.rank + 1;
+    file = cur_square.file - 1;
+    while (rank < BOARD_FILE_COUNT && file >= 0)
     {
-        if (pos->board[rank++][file--] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank++;
+        file--;
         counter++;
     }
-    rank = cur_square.rank;
-    file = cur_square.file;
+    rank = cur_square.rank + 1;
+    file = cur_square.file + 1;
     while (rank < BOARD_FILE_COUNT && file < BOARD_FILE_COUNT)
     {
-        if (pos->board[rank++][file++] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank++;
+        file++;
         counter++;
     }
-    rank = cur_square.rank;
+    rank = cur_square.rank - 1;
     file = cur_square.file;
     while (rank > 0)
     {
-        if (pos->board[rank--][file] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank--;
         counter++;
     }
-    rank = cur_square.rank;
+    rank = cur_square.rank + 1;
     file = cur_square.file;
     while (rank < BOARD_RANK_COUNT)
     {
-        if (pos->board[rank++][file] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        rank++;
         counter++;
     }
     rank = cur_square.rank;
-    file = cur_square.file;
+    file = cur_square.file - 1;
     while (file > 0)
     {
-        if (pos->board[rank][file--] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        file--;
         counter++;
     }
     rank = cur_square.rank;
-    file = cur_square.file;
+    file = cur_square.file + 1;
     while (file < BOARD_RANK_COUNT)
     {
-        if (pos->board[rank][file++] != PIECE_NONE) break;
+        if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
+        file++;
         counter++;
     }
     return counter;
