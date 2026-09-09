@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
 
 #define BOARD_FILE_COUNT 8
 #define BOARD_RANK_COUNT 8
@@ -69,9 +72,17 @@ typedef struct position_s {
     int8_t board[BOARD_RANK_COUNT][BOARD_FILE_COUNT];
 } position_t;
 
+typedef struct {
+    const char *str;
+    int pos;
+    int len;
+} token_t;
+
 void position_print_board(position_t *pos);
 
 void position_set_fen(position_t *pos, const char *fen);
+
+char piece_to_char(piece_t piece);
 
 static inline piece_t type(piece_t piece) {
     return abs(piece);
@@ -111,5 +122,20 @@ static inline void unmove_piece(position_t *pos, square_t from, square_t to,
 static inline bool is_white_move(position_t *pos) {
     return pos->flags.side_to_move == COLOR_WHITE;
 }
+static inline bool is_alpha(char c) {
+    return  (c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z') ||
+            c == '_';
+}
 
-char piece_to_char(piece_t piece);
+static inline bool is_digit(char c) {
+    return c >= '0' && c <= '9';
+}
+
+static inline bool is_alpha_numeric(char c) {
+    return is_alpha(c) || is_digit(c);
+}
+
+static inline void fen_parse_error(const char *msg) {
+    fprintf(stderr, "FEN parse error: %s\n", msg);
+}

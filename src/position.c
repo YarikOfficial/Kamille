@@ -1,9 +1,38 @@
-#include <stdbool.h>
-#include <string.h>
-#include <stdio.h>
-#include <ctype.h>
-
 #include "position.h"
+
+token_t reader = {0};
+
+static void fen_reader_init(const char* str) {
+    reader.str = str;
+    reader.len = strlen(reader.str);
+    reader.pos = 0;
+}
+
+static inline bool is_at_end() {
+    return reader.pos >= reader.len;
+}
+
+static inline char peek() {
+    if (is_at_end()) return '\0';
+    return reader.str[reader.pos];
+}
+
+static inline char peek_next() {
+    if (reader.pos + 1 >= reader.len) return '\0';
+    return reader.str[reader.pos + 1];
+}
+
+static inline char advance() {
+    return reader.str[reader.pos++];
+}
+
+static inline bool match(char expected) {
+    if (is_at_end()) return false;
+    if (reader.str[reader.pos] != expected) return false;
+
+    reader.pos++;
+    return true;
+}
 
 char piece_to_char(piece_t piece) {
     char c = ' ';
@@ -105,65 +134,6 @@ void position_print(position_t *pos) {
     position_print_flags(pos);
 }
 
-typedef struct {
-    const char *str;
-    int pos;
-    int len;
-} token_t;
-
-token_t reader = {0};
-
-static void fen_reader_init(const char* str) {
-    reader.str = str;
-    reader.len = strlen(reader.str);
-    reader.pos = 0;
-}
-
-static bool is_at_end() {
-    return reader.pos >= reader.len;
-}
-
-static char peek() {
-    if (is_at_end()) return '\0';
-    return reader.str[reader.pos];
-}
-
-static char peek_next() {
-    if (reader.pos + 1 >= reader.len) return '\0';
-    return reader.str[reader.pos + 1];
-}
-
-static char advance() {
-    return reader.str[reader.pos++];
-}
-
-static bool match(char expected) {
-    if (is_at_end()) return false;
-    if (reader.str[reader.pos] != expected) return false;
-
-    reader.pos++;
-    return true;
-}
-
-static bool is_alpha(char c) {
-    return  (c >= 'a' && c <= 'z') ||
-            (c >= 'A' && c <= 'Z') ||
-            c == '_';
-}
-
-static bool is_digit(char c) {
-    return c >= '0' && c <= '9';
-}
-
-static bool is_alpha_numeric(char c) {
-    return is_alpha(c) || is_digit(c);
-}
-
-static void fen_parse_error(const char *msg) {
-    fprintf(stderr, "FEN parse error: %s\n", msg);
-}
-
-// rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
 void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
@@ -199,16 +169,19 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Очерёдность хода
-    pos->flags.side_to_move = (advance() == 'w') ? COLOR_WHITE : COLOR_BLACK;
-    if (is_at_end()) {
-        fen_parse_error("Invalid side to move");
-        return;
+    while (!is_at_end()) {
+        char c = advance();
+        if (c == 'w') 
+            pos->flags.side_to_move = COLOR_WHITE;
+        else if (c == 'b') 
+            pos->flags.side_to_move = COLOR_BLACK;
+        else if (c == ' ')
+            break;
+        else {
+            fen_parse_error("Invalid side to move");
+            return;
+        }
     }
-    advance();
-    if (is_at_end()) {
-        fen_parse_error("Invalid side to move");
-        return;
-    } // ????
 
     // Возможность рокировок
     while (!is_at_end())
@@ -264,8 +237,6 @@ void position_set_fen(position_t *pos, const char *fen) {
         int ply_count = atoi(reader.str + reader.pos); // TODO: сделать лучше
         pos->flags.half_moves = ply_count;
     }
-
-    position_print(pos);
 }
 
 void position_get_fen(position_t *pos, const char *fen) {

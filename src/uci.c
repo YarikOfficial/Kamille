@@ -74,7 +74,6 @@ void uci_setoption() {
 
 void uci_position(position_t *pos) {
     char *opt = strtok(NULL, UCI_INPUT_DELIM);
-
     if (opt == NULL) return;
 
     if (strcmp(opt, "startpos") == 0) {
@@ -84,6 +83,35 @@ void uci_position(position_t *pos) {
         char *fen = strtok(NULL, UCI_INPUT_DELIM);
         if (fen == NULL) return;
         position_set_fen(pos, fen);
+    }
+    else {
+        return; // ERROR
+    }
+
+    opt = strtok(NULL, UCI_INPUT_DELIM);
+    if (opt == NULL) return;
+    printf("opt: %s\n", opt);
+
+    if (strcmp(opt, "moves") == 0) {
+        char *move_opt;
+        while ((move_opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL) {
+            printf("%s\n", move_opt);
+            square_t from = {.rank = move_opt[1] - 1, .file = move_opt[0] - 'a'};
+            square_t to = {.rank = move_opt[3] - 1, .file = move_opt[2] - 'a'};
+            move_t move = {
+                .from = from,
+                .to = to,
+                .piece = get_piece(pos, from),
+                .capture = get_piece(pos, to),
+                .castle = false,
+                .en_passant = false,
+                .promote_to = PIECE_NONE
+            };
+            make_move(pos, &move);
+        }
+    }
+    else {
+        return; // ERROR
     }
 }
 
