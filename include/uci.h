@@ -2,7 +2,7 @@
 
 #include "position.h"
 
-#define UCI_INPUT_DELIM " \r\n"
+#define UCI_INPUT_DELIM " \r\n\t"
 
 void uci_repl(position_t *pos);
 

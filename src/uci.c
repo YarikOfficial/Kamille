@@ -5,7 +5,7 @@
 #include "search.h"
 
 
-#define COMMAND_LIMIT 256
+#define COMMAND_LIMIT 1042 * 16
 
 bool uci_repl_running = false;
 bool search_running = false;
@@ -117,7 +117,7 @@ void uci_position(position_t *pos) {
         while ((move_opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL) {
             square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
             square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
-            printf("move %c%c%c%c   ", move_opt[0], move_opt[1], move_opt[2], move_opt[3]);
+            
             move_t move = {
                 .from = from,
                 .to = to,
@@ -128,8 +128,7 @@ void uci_position(position_t *pos) {
                               to.rank == pos->flags.en_passant_target.rank,
                 .promote_to = get_piece(pos, from)
             };
-            printf("move %c%d%c%d\n", move.from.file + 'a', move.from.rank + 1,
-                                      move.to.file + 'a', move.to.rank + 1);
+
             make_move(pos, &move);
         }
     }
