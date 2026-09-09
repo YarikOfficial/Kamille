@@ -76,28 +76,40 @@ void uci_position(position_t *pos) {
     char *opt = strtok(NULL, UCI_INPUT_DELIM);
     if (opt == NULL) return;
 
+    char *moves = NULL;
+
     if (strcmp(opt, "startpos") == 0) {
+        // Установить стандартную позицию
         position_set_fen(pos, FEN_STARTPOS);
+
+        // Читаем аргумент moves
+        moves = strtok(NULL, UCI_INPUT_DELIM);
+        if (moves == NULL) return;
     }
     else if (strcmp(opt, "fen") == 0) {
-        char *fen = strtok(NULL, UCI_INPUT_DELIM);
+        // Читаем FEN
+        char *fen = strtok(NULL, "");
         if (fen == NULL) return;
+
+        // Читаем аргумент moves
+        moves = strstr(fen, "moves");
+        moves = strtok(moves, UCI_INPUT_DELIM);
+        // Отделить moves от fen
+        if (moves != NULL) *(moves - 1) = '\0';
+
+        // Устанавливаем позицию из FEN
         position_set_fen(pos, fen);
     }
     else {
         return; // ERROR
     }
 
-    opt = strtok(NULL, UCI_INPUT_DELIM);
-    if (opt == NULL) return;
-    printf("opt: %s\n", opt);
-
-    if (strcmp(opt, "moves") == 0) {
+    // Делаем ходы из moves
+    if (moves) {
         char *move_opt;
         while ((move_opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL) {
-            printf("%s\n", move_opt);
-            square_t from = {.rank = move_opt[1] - 1, .file = move_opt[0] - 'a'};
-            square_t to = {.rank = move_opt[3] - 1, .file = move_opt[2] - 'a'};
+            square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
+            square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
             move_t move = {
                 .from = from,
                 .to = to,
@@ -113,6 +125,8 @@ void uci_position(position_t *pos) {
     else {
         return; // ERROR
     }
+
+    position_print(pos);
 }
 
 void uci_go() {
@@ -124,5 +138,4 @@ void uci_stop() {
 }
 
 void uci_ponderhit() {
-
 }

@@ -79,6 +79,8 @@ typedef struct {
 } token_t;
 
 void position_print_board(position_t *pos);
+void position_print_flags(position_t *pos);
+void position_print(position_t *pos);
 
 void position_set_fen(position_t *pos, const char *fen);
 
