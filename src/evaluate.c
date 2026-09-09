@@ -29,7 +29,7 @@ int evaluate(position_t *pos) {
             piece_value = 900;
             break;
         case PIECE_KING:
-            piece_value = 9999999;
+            piece_value = 999999;
             break;
         default:
             break;

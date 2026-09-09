@@ -37,6 +37,7 @@ void uci_poll(position_t *pos) {
 
     // Команда
     char *cmd = strtok(input, UCI_INPUT_DELIM);
+    if (cmd == NULL) return;
 
     if (strcmp(cmd, "quit") == 0)                uci_quit();
     else if (strcmp(cmd, "uci") == 0)            uci_uci();
@@ -98,7 +99,7 @@ void uci_position(position_t *pos) {
 
         // Читаем аргумент moves
         moves = strstr(fen, "moves");
-        moves = strtok(moves, UCI_INPUT_DELIM);
+        if (moves != NULL) moves = strtok(moves, UCI_INPUT_DELIM);
         // Отделить moves от fen
         if (moves != NULL) *(moves - 1) = '\0';
 
@@ -116,15 +117,19 @@ void uci_position(position_t *pos) {
         while ((move_opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL) {
             square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
             square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
+            printf("move %c%c%c%c   ", move_opt[0], move_opt[1], move_opt[2], move_opt[3]);
             move_t move = {
                 .from = from,
                 .to = to,
                 .piece = get_piece(pos, from),
                 .capture = get_piece(pos, to),
                 .castle = false,
-                .en_passant = false,
-                .promote_to = PIECE_NONE
+                .en_passant = to.file == pos->flags.en_passant_target.file &&
+                              to.rank == pos->flags.en_passant_target.rank,
+                .promote_to = get_piece(pos, from)
             };
+            printf("move %c%d%c%d\n", move.from.file + 'a', move.from.rank + 1,
+                                      move.to.file + 'a', move.to.rank + 1);
             make_move(pos, &move);
         }
     }

@@ -11,13 +11,13 @@ typedef struct move_vector_s {
     int cap;
 } move_vector_t;
 
-int get_pawn_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece);
-int get_knight_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece);
-int get_bishop_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece);
-int get_rook_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece);
-int get_queen_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece);
-int get_king_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece);
-int get_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece);
+int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
+int get_knight_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
+int get_bishop_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
+int get_rook_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
+int get_queen_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
+int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
+int get_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
 
 move_vector_t* generate_moves(position_t *pos);
 
