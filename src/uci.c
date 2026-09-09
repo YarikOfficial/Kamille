@@ -78,7 +78,7 @@ void uci_position(position_t *pos) {
     if (opt == NULL) return;
 
     if (strcmp(opt, "startpos") == 0) {
-        position_set_fen(pos, POSITION_STARTPOS_FEN);
+        position_set_fen(pos, FEN_STARTPOS);
     }
     else if (strcmp(opt, "fen") == 0) {
         char *fen = strtok(NULL, UCI_INPUT_DELIM);

@@ -70,8 +70,7 @@ piece_t char_to_piece(char c)
     return piece;
 }
 
-void position_print(position_t *pos) {
-    printf("\n");
+void position_print_board(position_t *pos) {
     for (int rank = BOARD_RANK_COUNT - 1; rank >= 0; --rank) {
         for (int file = 0; file < BOARD_FILE_COUNT; ++file)
         {
@@ -83,103 +82,190 @@ void position_print(position_t *pos) {
     }
     printf("\n");
 }
+
+void position_print_flags(position_t *pos) {
+    printf("Side to move: %c\n", pos->flags.side_to_move == COLOR_WHITE ? 'w' : 'b');
+    printf("Half moves: %d\n", pos->flags.half_moves);
+    int ep_rank = pos->flags.en_passant_target.rank;
+    int ep_file = pos->flags.en_passant_target.file;
+    if (ep_rank != -1 && ep_file != -1)
+        printf("En passant target: %c%d\n", ep_file + 'a', ep_rank + 1);
+    else
+        printf("En passant target: None\n");
+    printf("Castling rights: %c%c%c%c\n", 
+        pos->flags.can_white_ks_castle ? 'K' : '-',
+        pos->flags.can_white_qs_castle ? 'Q' : '-',
+        pos->flags.can_black_ks_castle ? 'k' : '-',
+        pos->flags.can_black_qs_castle ? 'q' : '-');
+    printf("\n");
+}
+
+void position_print(position_t *pos) {
+    position_print_board(pos);
+    position_print_flags(pos);
+}
+
+typedef struct {
+    const char *str;
+    int pos;
+    int len;
+} token_t;
+
+token_t reader = {0};
+
+static void fen_reader_init(const char* str) {
+    reader.str = str;
+    reader.len = strlen(reader.str);
+    reader.pos = 0;
+}
+
+static bool is_at_end() {
+    return reader.pos >= reader.len;
+}
+
+static char peek() {
+    if (is_at_end()) return '\0';
+    return reader.str[reader.pos];
+}
+
+static char peek_next() {
+    if (reader.pos + 1 >= reader.len) return '\0';
+    return reader.str[reader.pos + 1];
+}
+
+static char advance() {
+    return reader.str[reader.pos++];
+}
+
+static bool match(char expected) {
+    if (is_at_end()) return false;
+    if (reader.str[reader.pos] != expected) return false;
+
+    reader.pos++;
+    return true;
+}
+
+static bool is_alpha(char c) {
+    return  (c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z') ||
+            c == '_';
+}
+
+static bool is_digit(char c) {
+    return c >= '0' && c <= '9';
+}
+
+static bool is_alpha_numeric(char c) {
+    return is_alpha(c) || is_digit(c);
+}
+
+static void fen_parse_error(const char *msg) {
+    fprintf(stderr, "FEN parse error: %s\n", msg);
+}
+
 // rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
 void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
-    int8_t board[8][8] = {0};
-    int len = strlen(fen);
+    fen_reader_init(fen);
+
     int rank = BOARD_RANK_COUNT - 1;
     int file = 0;
 
-    // Доска
-    while (*fen != '\0' && *fen != ' ' && rank < BOARD_RANK_COUNT && file < BOARD_FILE_COUNT)
+    while (!is_at_end())
     {
-        if(*fen == '/') {
-            fen++;
-            file = 0;
-            rank++;
-        }
-        if (char_to_piece(*fen) != PIECE_NONE){
-            board[rank][file] = char_to_piece(*fen);
+        char c = advance();
+        if (is_alpha(c)) {
+            pos->board[rank][file] = char_to_piece(c);
             file++;
-            fen++;
         }
-        if (isdigit(*fen))
-        {
-            for (int i = 0; i < *fen - '0' && *fen != '\0'; ++i)
-            {
-                board[rank][file] = PIECE_NONE;
+        else if(is_digit(c)) {
+            for (int i = 0; i < c - '0'; ++i) {
+                pos->board[rank][file] = PIECE_NONE;
                 file++;
-                fen++;
             }
+        }
+        else if(c == '/') {
+            file = 0;
+            rank--;
+        }
+        else if(c == ' ') {
+            break;
+        }
+        else {
+            fen_parse_error("Invalid board layout");
+            return;
         }
     }
 
     // Очерёдность хода
-    fen++;
-    pos->flags.side_to_move = (*fen == 'w') ? COLOR_WHITE : COLOR_BLACK;
-    fen += 2;
+    pos->flags.side_to_move = (advance() == 'w') ? COLOR_WHITE : COLOR_BLACK;
+    if (is_at_end()) {
+        fen_parse_error("Invalid side to move");
+        return;
+    }
+    advance();
+    if (is_at_end()) {
+        fen_parse_error("Invalid side to move");
+        return;
+    } // ????
 
     // Возможность рокировок
-    while (*fen != ' ' && *fen != '\0')
+    while (!is_at_end())
     {
-        if (*fen == 'K'){
+        char c = advance();
+
+        if (c == 'K') {
             pos->flags.can_white_ks_castle = true;
-            fen++;
         }
-        if (*fen == 'Q'){
+        else if (c == 'Q') {
             pos->flags.can_white_qs_castle = true;
-            fen++;
         }
-        if (*fen == 'k'){
+        else if (c == 'k') {
             pos->flags.can_black_ks_castle = true;
-            fen++;
         }
-        if (*fen == 'q'){
+        else if (c == 'q') {
             pos->flags.can_black_qs_castle = true;
-            fen++;
+        }
+        else if (c == ' ') {
+            break;
+        }
+        else {
+            fen_parse_error("Invalid castling rights");
+            return;
         }
     }
-    fen++;
 
     // Проходимое поле
-    square_t ep_target = SQUARE_NONE;
-    while (*fen != ' ' && *fen != '\0')
+    while (!is_at_end())
     {
-        if (*fen == '-'){
-            ep_target = SQUARE_NONE;
-            fen++;
+        char c = advance();
+        if (c == '-') {
+            pos->flags.en_passant_target = SQUARE_NONE;
         }
-        if (isalpha(*fen)){
-            ep_target.file = *fen - 'a';
-            fen++;
+        else if (isalpha(c)) {
+            pos->flags.en_passant_target.file = c - 'a';
         }
-        if (isdigit(*fen)){
-            ep_target.rank = *fen - '0' - 1;
-            fen++;
+        else if (isdigit(c)) {
+            pos->flags.en_passant_target.rank = c - '0' - 1;
+        }
+        else if (c == ' ') {
+            break;
+        }
+        else {
+            fen_parse_error("Invalid en passant target");
+            return;
         }
     }
-    pos->flags.en_passant_target = ep_target;
-    fen++;
 
     // Количество сделанных полуходов
-    if (isdigit(*fen))
-    {
-        pos->flags.half_moves = *fen - '0';
+    char c = advance();
+    if (is_digit(c)) {
+        int ply_count = atoi(reader.str + reader.pos); // TODO: сделать лучше
+        pos->flags.half_moves = ply_count;
     }
 
-    /*int8_t board[8][8] = {
-        { PIECE_ROOK, PIECE_KNIGHT, PIECE_BISHOP, PIECE_QUEEN, PIECE_KING, PIECE_BISHOP, PIECE_KNIGHT, PIECE_ROOK },
-        { PIECE_PAWN, PIECE_PAWN, PIECE_PAWN, PIECE_PAWN, PIECE_PAWN, PIECE_PAWN, PIECE_PAWN, PIECE_PAWN },
-        { 0 },
-        { 0 },
-        { 0 },
-        { 0 },
-        { -PIECE_PAWN, -PIECE_PAWN, -PIECE_PAWN, -PIECE_PAWN, -PIECE_PAWN, -PIECE_PAWN, -PIECE_PAWN, -PIECE_PAWN },
-        { -PIECE_ROOK, -PIECE_KNIGHT, -PIECE_BISHOP, -PIECE_QUEEN, -PIECE_KING, -PIECE_BISHOP, -PIECE_KNIGHT, -PIECE_ROOK }
-    };*/
-    memcpy(pos->board, board, sizeof(board));
+    position_print(pos);
 }
 
 void position_get_fen(position_t *pos, const char *fen) {

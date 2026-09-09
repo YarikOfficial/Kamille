@@ -4,7 +4,7 @@
 int main() {
     position_t pos;
 
-    position_set_fen(&pos, POSITION_STARTPOS_FEN);
+    position_set_fen(&pos, FEN_STARTPOS);
 
     uci_repl(&pos);
 
