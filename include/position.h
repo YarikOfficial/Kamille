@@ -91,7 +91,7 @@ static inline piece_t type(piece_t piece) {
 }
 
 static inline color_t color(piece_t piece) {
-    return piece == 0 ? COLOR_NONE : piece > 0 ? COLOR_WHITE : COLOR_BLACK;
+    return piece == PIECE_NONE ? COLOR_NONE : piece > 0 ? COLOR_WHITE : COLOR_BLACK;
 }
 
 static inline piece_t get_piece(position_t *pos, square_t square) {

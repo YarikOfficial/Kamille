@@ -190,10 +190,13 @@ int get_knight_moves(position_t* pos, square_t* targets, square_t cur_square, pi
     return counter;
 }
 
-int get_bishop_moves(position_t* pos, square_t* targets, square_t cur_square, piece_t piece)
+int get_bishop_moves(position_t* pos, square_t* return_targets, square_t square, piece_t piece)
 {
     int counter = 0;
+    int rank = square.rank;
+    int file = square.file;
 
+<<<<<<< Updated upstream
     int rank = cur_square.rank - 1;
     int file = cur_square.file - 1;
     while (rank >= 0 && file >= 0)
@@ -245,6 +248,30 @@ int get_bishop_moves(position_t* pos, square_t* targets, square_t cur_square, pi
         rank++;
         file++;
         counter++;
+=======
+    for (int i = 1; rank - i > 0 && file - i > 0; ++i)
+    {
+        return_targets[counter++] = (square_t){ rank - i, file - i };
+        if (color(get_piece(pos, (square_t){rank - i, file - i})) != COLOR_NONE) break;
+    }
+
+    for (int i = 1; rank - i > 0 && file + i < BOARD_FILE_COUNT; ++i)
+    {
+        return_targets[counter++] = (square_t){ rank - i, file + i };
+        if (color(get_piece(pos, (square_t){rank - i, file + i})) != COLOR_NONE) break;
+    }
+
+    for (int i = 1; rank - i < BOARD_FILE_COUNT && file - i < BOARD_FILE_COUNT; ++i)
+    {
+        return_targets[counter++] = (square_t){ rank + i, file - i };
+        if (color(get_piece(pos, (square_t){rank + i, file - i})) != COLOR_NONE) break;
+    }
+
+    for (int i = 1; rank + i < BOARD_FILE_COUNT && file + i < BOARD_FILE_COUNT; ++i)
+    {
+        return_targets[counter++] = (square_t){ rank + i, file + i };
+        if (color(get_piece(pos, (square_t){rank + i, file + i})) != COLOR_NONE) break;
+>>>>>>> Stashed changes
     }
 
     return counter;
@@ -258,49 +285,81 @@ int get_rook_moves(position_t* pos, square_t* targets, square_t cur_square, piec
     int file = cur_square.file;
     while (rank > 0)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         rank--;
+=======
+        targets[counter] = (square_t){
+            .rank = rank,
+            .file = file
+        };
+>>>>>>> Stashed changes
         counter++;
+        if (pos->board[rank--][file] != PIECE_NONE) break;
     }
     rank = cur_square.rank + 1;
     file = cur_square.file;
     while (rank < BOARD_RANK_COUNT)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         rank++;
+=======
+        targets[counter] = (square_t){
+            .rank = rank,
+            .file = file
+        };
+>>>>>>> Stashed changes
         counter++;
+        if (pos->board[rank++][file] != PIECE_NONE) break;
     }
     rank = cur_square.rank;
     file = cur_square.file - 1;
     while (file > 0)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         file--;
+=======
+        targets[counter] = (square_t){
+            .rank = rank,
+            .file = file
+        };
+>>>>>>> Stashed changes
         counter++;
+        if (pos->board[rank][file--] != PIECE_NONE) break;
     }
     rank = cur_square.rank;
     file = cur_square.file + 1;
     while (file < BOARD_RANK_COUNT)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         file++;
+=======
+        targets[counter] = (square_t){
+            .rank = rank,
+            .file = file
+        };
+>>>>>>> Stashed changes
         counter++;
+        if (pos->board[rank][file++] != PIECE_NONE) break;
     }
     
     return counter;
@@ -312,9 +371,15 @@ int get_queen_moves(position_t* pos, square_t* targets, square_t cur_square, pie
     int counter = 0;
     int rank = cur_square.rank - 1;
     int file = cur_square.file - 1;
+<<<<<<< Updated upstream
     while (rank >= 0 && file >= 0)
     {
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+
+    while (rank > 0 && file > 0)
+    {
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
@@ -322,12 +387,18 @@ int get_queen_moves(position_t* pos, square_t* targets, square_t cur_square, pie
         rank--;
         file--;
         counter++;
+        if (pos->board[rank--][file--] != PIECE_NONE) break;
     }
     rank = cur_square.rank - 1;
     file = cur_square.file + 1;
+<<<<<<< Updated upstream
     while (rank >= 0 && file < BOARD_FILE_COUNT)
     {
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+    while (rank > 0 && file < BOARD_FILE_COUNT)
+    {
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
@@ -335,12 +406,18 @@ int get_queen_moves(position_t* pos, square_t* targets, square_t cur_square, pie
         rank--;
         file++;
         counter++;
+        if (pos->board[rank--][file++] != PIECE_NONE) break;
     }
     rank = cur_square.rank + 1;
     file = cur_square.file - 1;
+<<<<<<< Updated upstream
     while (rank < BOARD_FILE_COUNT && file >= 0)
     {
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+    while (rank < BOARD_FILE_COUNT && file >0)
+    {
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
@@ -348,12 +425,16 @@ int get_queen_moves(position_t* pos, square_t* targets, square_t cur_square, pie
         rank++;
         file--;
         counter++;
+        if (pos->board[rank++][file--] != PIECE_NONE) break;
     }
     rank = cur_square.rank + 1;
     file = cur_square.file + 1;
     while (rank < BOARD_FILE_COUNT && file < BOARD_FILE_COUNT)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
@@ -361,54 +442,71 @@ int get_queen_moves(position_t* pos, square_t* targets, square_t cur_square, pie
         rank++;
         file++;
         counter++;
+        if (pos->board[rank++][file++] != PIECE_NONE) break;
     }
     rank = cur_square.rank - 1;
     file = cur_square.file;
     while (rank > 0)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         rank--;
         counter++;
+        if (pos->board[rank--][file] != PIECE_NONE) break;
     }
     rank = cur_square.rank + 1;
     file = cur_square.file;
     while (rank < BOARD_RANK_COUNT)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         rank++;
         counter++;
+        if (pos->board[rank++][file] != PIECE_NONE) break;
     }
     rank = cur_square.rank;
     file = cur_square.file - 1;
     while (file > 0)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         file--;
         counter++;
+        if (pos->board[rank][file--] != PIECE_NONE) break;
     }
     rank = cur_square.rank;
     file = cur_square.file + 1;
     while (file < BOARD_RANK_COUNT)
     {
+<<<<<<< Updated upstream
         if (pos->board[rank][file] != PIECE_NONE) break;
+=======
+>>>>>>> Stashed changes
         targets[counter] = (square_t){
             .rank = rank,
             .file = file
             };
         file++;
         counter++;
+        if (pos->board[rank][file++] != PIECE_NONE) break;
     }
     return counter;
 }

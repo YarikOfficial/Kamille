@@ -4,6 +4,7 @@
 #include "uci.h"
 #include "search.h"
 
+
 #define COMMAND_LIMIT 256
 
 bool uci_repl_running = false;
@@ -16,7 +17,7 @@ void uci_repl(position_t *pos) {
         uci_poll(pos);
 
         if (search_running) {
-            move_t best_move = search(pos, 3);
+            move_t best_move = search(pos, 4);
             printf("bestmove %c%d%c%d\n", best_move.from.file + 'a', best_move.from.rank + 1,
                                       best_move.to.file + 'a', best_move.to.rank + 1);
             fflush(stdout);
@@ -72,6 +73,10 @@ void uci_setoption() {
 
 }
 
+void uci_parse_error(const char *msg) {
+    fprintf(stderr, "UCI parse error: %s\n", msg);
+}
+
 void uci_position(position_t *pos) {
     char *opt = strtok(NULL, UCI_INPUT_DELIM);
     if (opt == NULL) return;
@@ -101,6 +106,7 @@ void uci_position(position_t *pos) {
         position_set_fen(pos, fen);
     }
     else {
+        uci_parse_error("Invalid option.\nExpected: position [fen <fenstring> | startpos ] moves <move1> .... <movei>");
         return; // ERROR
     }
 
@@ -123,10 +129,9 @@ void uci_position(position_t *pos) {
         }
     }
     else {
-        return; // ERROR
+        uci_parse_error("Invalid moves");
+        return;
     }
-
-    position_print(pos);
 }
 
 void uci_go() {
