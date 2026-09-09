@@ -3,6 +3,7 @@
 #include "position.h"
 
 #define UCI_INPUT_DELIM " \r\n\t"
+#define COMMAND_LIMIT 1042 * 16
 
 void uci_repl(position_t *pos);
 

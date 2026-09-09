@@ -59,6 +59,7 @@ move_t search(position_t *pos, int depth) {
 
     // make_move(pos, &best_move);
     // position_print(pos);
+    // printf("eval: %d\n", evaluate(pos));
 
     move_vector_free(moves);
 
