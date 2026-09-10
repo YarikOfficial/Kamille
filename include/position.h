@@ -111,17 +111,6 @@ static inline bool match_square(square_t a, square_t b) {
     return (a.rank == b.rank) && (a.file == b.file);
 }
 
-static inline void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
-    set_piece(pos, to, piece);
-    set_piece(pos, from, PIECE_NONE);
-}
-
-static inline void unmove_piece(position_t *pos, square_t from, square_t to, 
-                         piece_t piece, piece_t capture) {
-    set_piece(pos, to, capture);
-    set_piece(pos, from, piece);
-}
-
 static inline bool is_white_move(position_t *pos) {
     return pos->flags.side_to_move == COLOR_WHITE;
 }

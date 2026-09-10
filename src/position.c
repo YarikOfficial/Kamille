@@ -218,7 +218,7 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Проходимое поле
-    pos->flags.en_passant_target = (square_t){.rank = -1, .file = -1};
+    pos->flags.en_passant_target = SQUARE_NONE;
     while (!is_at_end())
     {
         char c = advance();

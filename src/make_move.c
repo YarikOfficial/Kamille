@@ -3,7 +3,18 @@
 #include "make_move.h"
 #include "position.h"
 
-void castle(position_t *pos, move_t *move) 
+static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
+    set_piece(pos, to, piece);
+    set_piece(pos, from, PIECE_NONE);
+}
+
+static void unmove_piece(position_t *pos, square_t from, square_t to, 
+                         piece_t piece, piece_t capture) {
+    set_piece(pos, to, capture);
+    set_piece(pos, from, piece);
+}
+
+static void castle(position_t *pos, move_t *move) 
 {
     // Отменяем право рокировки, если король или ладья
     if (is_white_move(pos))
@@ -45,7 +56,7 @@ void castle(position_t *pos, move_t *move)
         move_piece(pos, BLACK_QS_ROOK, BLACK_QS_ROOK_CASTLE, get_piece(pos, BLACK_QS_ROOK));
 }
 
-void en_passant(position_t *pos, move_t *move) 
+static void en_passant(position_t *pos, move_t *move) 
 {
     // Убираем старую цель взятия на проходе
     pos->flags.en_passant_target.rank = -1;
@@ -72,7 +83,7 @@ void en_passant(position_t *pos, move_t *move)
     else                    pos->board[move->to.rank + 1][move->to.file] = PIECE_NONE;
 }
 
-void promote(position_t *pos, move_t *move)
+static void promote(position_t *pos, move_t *move)
 {
     if (match_piece(move->promote_to, PIECE_NONE)) return;
     if (move->to.rank != WHITE_PAWN_PROMOTION_RANK && is_white_move(pos)) return;
@@ -81,7 +92,7 @@ void promote(position_t *pos, move_t *move)
     pos->board[move->to.rank][move->to.file] = move->promote_to;
 }
 
-void ply_count(position_t *pos, move_t *move)
+static void ply_count(position_t *pos, move_t *move)
 {
     if (match_piece(move->piece, PIECE_PAWN)) pos->flags.half_moves = 0;
     if (!match_piece(move->capture, PIECE_NONE)) pos->flags.half_moves = 0;
@@ -110,8 +121,30 @@ void make_move(position_t *pos, move_t *move)
     pos->flags.side_to_move = -pos->flags.side_to_move;
 }
 
+static void uncastle(position_t *pos, move_t *move) {
+    if (move->castle) {
+        if (match_square(move->to, WHITE_KS_KING_CASTLE)) {
+            unmove_piece(pos, WHITE_KS_ROOK, WHITE_KS_ROOK_CASTLE, 
+                         get_piece(pos, WHITE_KS_ROOK), PIECE_NONE);
+        }
+        if (match_square(move->to, WHITE_QS_KING_CASTLE)) {
+            unmove_piece(pos, WHITE_QS_ROOK, WHITE_QS_ROOK_CASTLE, 
+                         get_piece(pos, WHITE_QS_ROOK), PIECE_NONE);
+        }
+        if (match_square(move->to, BLACK_KS_KING_CASTLE)) {
+            unmove_piece(pos, BLACK_KS_ROOK, BLACK_KS_ROOK_CASTLE, 
+                         get_piece(pos, BLACK_KS_ROOK), PIECE_NONE);
+        }
+        if (match_square(move->to, BLACK_QS_KING_CASTLE)) {
+            unmove_piece(pos, BLACK_QS_ROOK, BLACK_QS_ROOK_CASTLE, 
+                         get_piece(pos, BLACK_QS_ROOK), PIECE_NONE);
+        }
+    }
+}
+
 void unmake_move(position_t *pos, position_flags_t old_flags, move_t *move) 
 {
     unmove_piece(pos, move->from, move->to, move->piece, move->capture);
+    uncastle(pos, move);
     pos->flags = old_flags;
 }
