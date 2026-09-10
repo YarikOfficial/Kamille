@@ -38,6 +38,10 @@ move_t search(position_t *pos, int depth) {
     move_t best_move;
     int max = INT_MIN;
 
+    puts("\nINITIAL POSITION:");
+    position_print(pos);
+    printf("eval: %d\n", evaluate(pos));
+
     for (int i = 0; i < moves->size; ++i) {
         move_t *move = &moves->array[i];
 
@@ -57,9 +61,12 @@ move_t search(position_t *pos, int depth) {
         }
     }
 
-    // make_move(pos, &best_move);
-    // position_print(pos);
-    // printf("eval: %d\n", evaluate(pos));
+    puts("\nBEST MOVE:");
+    position_flags_t old_flags = pos->flags;
+    make_move(pos, &best_move);
+    position_print(pos);
+    printf("eval: %d\n", evaluate(pos));
+    unmake_move(pos, old_flags, &best_move);
 
     move_vector_free(moves);
 

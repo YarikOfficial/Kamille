@@ -169,6 +169,7 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Очерёдность хода
+    pos->flags.side_to_move = COLOR_WHITE;
     while (!is_at_end()) {
         char c = advance();
         if (c == 'w') 
@@ -184,6 +185,10 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Возможность рокировок
+    pos->flags.can_white_ks_castle = false;
+    pos->flags.can_white_qs_castle = false;
+    pos->flags.can_black_ks_castle = false; 
+    pos->flags.can_black_qs_castle = false;
     while (!is_at_end())
     {
         char c = advance();
@@ -213,6 +218,7 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Проходимое поле
+    pos->flags.en_passant_target = (square_t){.rank = -1, .file = -1};
     while (!is_at_end())
     {
         char c = advance();
@@ -235,6 +241,7 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Количество сделанных полуходов
+    pos->flags.half_moves = 0;
     char c = advance();
     if (is_digit(c)) {
         int ply_count = atoi(reader.str + reader.pos); // TODO: сделать лучше
