@@ -438,7 +438,7 @@ int get_targets(position_t* pos, square_t square, piece_t piece, square_t* retur
 }
 
 move_t generate_move(position_t *pos, square_t from, square_t to, 
-                     piece_t piece, piece_t capture, piece_t promote_to) 
+                     piece_t piece, piece_t capture, piece_t promote_to)
 {
     // Это взятие на проходе?
     bool en_passant = false;
@@ -521,13 +521,13 @@ move_vector_t* generate_moves(position_t *pos)
             piece_t capture = get_piece(pos, targets[i]);
             if (color(piece) == color(capture)) continue;
 
-            if (is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK ||
-                !is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK) 
+            if (is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN ||
+                !is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN) 
             {
-                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN));
-                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK));
-                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP));
-                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT));
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN * color(piece)));
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK * color(piece)));
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP * color(piece)));
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT * color(piece)));
             }
             else {
                 move_t move = generate_move(pos, 
@@ -535,7 +535,7 @@ move_vector_t* generate_moves(position_t *pos)
                     targets[i], 
                     piece, 
                     capture,
-                    piece
+                    PIECE_NONE
                 );
                 move_vector_push(moves, move);
             }

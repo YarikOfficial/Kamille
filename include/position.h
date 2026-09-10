@@ -85,6 +85,7 @@ void position_print(position_t *pos);
 void position_set_fen(position_t *pos, const char *fen);
 
 char piece_to_char(piece_t piece);
+piece_t char_to_piece(char c);
 
 static inline piece_t type(piece_t piece) {
     return abs(piece);
@@ -124,6 +125,7 @@ static inline void unmove_piece(position_t *pos, square_t from, square_t to,
 static inline bool is_white_move(position_t *pos) {
     return pos->flags.side_to_move == COLOR_WHITE;
 }
+
 static inline bool is_alpha(char c) {
     return  (c >= 'a' && c <= 'z') ||
             (c >= 'A' && c <= 'Z') ||

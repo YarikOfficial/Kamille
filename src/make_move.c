@@ -74,7 +74,6 @@ void en_passant(position_t *pos, move_t *move)
 
 void promote(position_t *pos, move_t *move)
 {
-    if (!match_piece(move->piece, PIECE_PAWN)) return;
     if (match_piece(move->promote_to, PIECE_NONE)) return;
     if (move->to.rank != WHITE_PAWN_PROMOTION_RANK && is_white_move(pos)) return;
     if (move->to.rank != BLACK_PAWN_PROMOTION_RANK && !is_white_move(pos)) return;

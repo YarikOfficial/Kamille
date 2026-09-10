@@ -3,6 +3,7 @@
 
 #include "uci.h"
 #include "search.h"
+#include "move_generator.h"
 
 
 bool uci_repl_running = false;
@@ -16,8 +17,11 @@ void uci_repl(position_t *pos) {
 
         if (search_running) {
             move_t best_move = search(pos, 4);
-            printf("bestmove %c%d%c%d\n", best_move.from.file + 'a', best_move.from.rank + 1,
+            printf("bestmove %c%d%c%d", best_move.from.file + 'a', best_move.from.rank + 1,
                                       best_move.to.file + 'a', best_move.to.rank + 1);
+            if (type(best_move.promote_to) != PIECE_NONE) 
+                printf("%c", piece_to_char(best_move.promote_to));
+            putchar('\n');
             fflush(stdout);
             search_running = false; // TEMP
         }
@@ -113,19 +117,19 @@ void uci_position(position_t *pos) {
     if (moves) {
         char *move_opt;
         while ((move_opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL) {
+            if (strlen(move_opt) < 4) {
+                fen_parse_error("Invalid move");
+                return;
+            }
             square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
             square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
+
+            piece_t promote_to = strlen(move_opt) == 5 ? char_to_piece(move_opt[4]) : PIECE_NONE;
+
+            piece_t piece = get_piece(pos, from);
+            piece_t capture = get_piece(pos, to);
             
-            move_t move = {
-                .from = from,
-                .to = to,
-                .piece = get_piece(pos, from),
-                .capture = get_piece(pos, to),
-                .castle = false,
-                .en_passant = to.file == pos->flags.en_passant_target.file &&
-                              to.rank == pos->flags.en_passant_target.rank,
-                .promote_to = get_piece(pos, from)
-            };
+            move_t move = generate_move(pos, from, to, piece, capture, promote_to);
 
             make_move(pos, &move);
         }
