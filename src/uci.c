@@ -5,8 +5,6 @@
 #include "search.h"
 
 
-#define COMMAND_LIMIT 1042 * 16
-
 bool uci_repl_running = false;
 bool search_running = false;
 
@@ -131,10 +129,6 @@ void uci_position(position_t *pos) {
 
             make_move(pos, &move);
         }
-    }
-    else {
-        uci_parse_error("Invalid moves");
-        return;
     }
 }
 

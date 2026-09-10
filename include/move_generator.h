@@ -17,7 +17,6 @@ int get_bishop_moves(position_t* pos, square_t square, piece_t piece, square_t* 
 int get_rook_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
 int get_queen_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
 int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
-int get_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets);
 
 move_vector_t* generate_moves(position_t *pos);
 

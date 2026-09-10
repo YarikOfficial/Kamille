@@ -51,13 +51,6 @@ void en_passant(position_t *pos, move_t *move)
     pos->flags.en_passant_target.rank = -1;
     pos->flags.en_passant_target.file = -1;
 
-    if (!move->en_passant) return;
-    if (!match_piece(move->piece, PIECE_PAWN)) return;
-
-    // Удаляем взятую на проходе пешку
-    if (is_white_move(pos)) pos->board[move->to.rank - 1][move->to.file] = PIECE_NONE;
-    else                    pos->board[move->to.rank + 1][move->to.file] = PIECE_NONE;
-
     // Создаем цель при двойном ходе
     if (abs(move->from.file - move->to.file) == 2)
     {
@@ -70,11 +63,19 @@ void en_passant(position_t *pos, move_t *move)
             pos->flags.en_passant_target.file = move->to.file;
         }
     }
+
+    if (!move->en_passant) return;
+    if (!match_piece(move->piece, PIECE_PAWN)) return;
+
+    // Удаляем взятую на проходе пешку
+    if (is_white_move(pos)) pos->board[move->to.rank - 1][move->to.file] = PIECE_NONE;
+    else                    pos->board[move->to.rank + 1][move->to.file] = PIECE_NONE;
 }
 
 void promote(position_t *pos, move_t *move)
 {
     if (!match_piece(move->piece, PIECE_PAWN)) return;
+    if (match_piece(move->promote_to, PIECE_NONE)) return;
     if (move->to.rank != WHITE_PAWN_PROMOTION_RANK && is_white_move(pos)) return;
     if (move->to.rank != BLACK_PAWN_PROMOTION_RANK && !is_white_move(pos)) return;
 

@@ -200,6 +200,9 @@ void position_set_fen(position_t *pos, const char *fen) {
         else if (c == 'q') {
             pos->flags.can_black_qs_castle = true;
         }
+        else if (c == '-') {
+            continue;
+        }
         else if (c == ' ') {
             break;
         }

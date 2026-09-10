@@ -416,7 +416,7 @@ int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     return counter;
 }
 
-int get_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
+int get_targets(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {
     switch (type(piece))
     {
@@ -435,6 +435,62 @@ int get_moves(position_t* pos, square_t square, piece_t piece, square_t* return_
         default:
             return 0;
     }
+}
+
+move_t generate_move(position_t *pos, square_t from, square_t to, 
+                     piece_t piece, piece_t capture, piece_t promote_to) 
+{
+    // Это взятие на проходе?
+    bool en_passant = false;
+    if (to.file == pos->flags.en_passant_target.file &&
+        to.rank == pos->flags.en_passant_target.rank &&
+        type(piece) == PIECE_PAWN)
+    {
+        en_passant = true;
+    }
+
+    // Это рокировка?
+    bool castle = false;
+    if (type(piece) == PIECE_KING &&
+        color(piece) == COLOR_WHITE && 
+        match_square(to, WHITE_KS_KING_CASTLE) && 
+        pos->flags.can_white_ks_castle) 
+    {
+        castle = true;
+    }
+    else if (type(piece) == PIECE_KING &&
+            color(piece) == COLOR_WHITE && 
+            match_square(to, WHITE_QS_KING_CASTLE) && 
+            pos->flags.can_white_qs_castle) 
+    {
+        castle = true;
+    }
+    else if (type(piece) == PIECE_KING &&
+            color(piece) == COLOR_BLACK && 
+            match_square(to, BLACK_KS_KING_CASTLE) && 
+            pos->flags.can_black_ks_castle) 
+    {
+        castle = true;
+    }
+    else if (type(piece) == PIECE_KING &&
+            color(piece) == COLOR_BLACK && 
+            match_square(to, BLACK_QS_KING_CASTLE) && 
+            pos->flags.can_black_qs_castle) 
+    {
+        castle = true;
+    }
+    
+    move_t move = {
+        .from = from,
+        .to = to,
+        .piece = piece,
+        .capture = capture,
+        .promote_to = promote_to,
+        .castle = castle,
+        .en_passant = en_passant
+    };
+
+    return move;
 }
 
 move_vector_t* generate_moves(position_t *pos)
@@ -457,23 +513,32 @@ move_vector_t* generate_moves(position_t *pos)
 
         // Получаем возможные ходы
         square_t targets[BOARD_FILE_COUNT * BOARD_RANK_COUNT];
-        int target_count = get_moves(pos, square, piece, targets);
+        int target_count = get_targets(pos, square, piece, targets);
 
         // Фильтруем ходы
         for (int i = 0; i < target_count; ++i) {
-            if (color(piece) == color(get_piece(pos, targets[i]))) continue;
-            
-            move_t move = {
-                .from = square,
-                .to = targets[i],
-                .piece = piece,
-                .capture = get_piece(pos, targets[i]),
-                .promote_to = piece,
-                .castle = false,
-                .en_passant = targets[i].file == pos->flags.en_passant_target.file &&
-                              targets[i].rank == pos->flags.en_passant_target.rank
-            };
-            move_vector_push(moves, move);
+            // Отменяем взятие своих фигур
+            piece_t capture = get_piece(pos, targets[i]);
+            if (color(piece) == color(capture)) continue;
+
+            if (is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK ||
+                !is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK) 
+            {
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN));
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK));
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP));
+                move_vector_push(moves, generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT));
+            }
+            else {
+                move_t move = generate_move(pos, 
+                    square, 
+                    targets[i], 
+                    piece, 
+                    capture,
+                    piece
+                );
+                move_vector_push(moves, move);
+            }
         }
     }
 
