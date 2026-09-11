@@ -22,6 +22,10 @@ int negamax(position_t *pos, int depth) {
         }
     }
 
+    if (pos->flags.half_moves >= 100) {
+        return VALUE_STALEMATE;
+    }
+
     if (depth == 0) {
         return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
     }
