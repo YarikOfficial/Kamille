@@ -109,7 +109,6 @@ void position_print_board(position_t *pos) {
         }
         printf("\n");
     }
-    printf("\n");
 }
 
 void position_print_flags(position_t *pos) {
@@ -126,7 +125,6 @@ void position_print_flags(position_t *pos) {
         pos->flags.can_white_qs_castle ? 'Q' : '-',
         pos->flags.can_black_ks_castle ? 'k' : '-',
         pos->flags.can_black_qs_castle ? 'q' : '-');
-    printf("\n");
 }
 
 void position_print(position_t *pos) {

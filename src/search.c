@@ -50,8 +50,8 @@ move_t search(position_t *pos, int depth) {
 
         int score = -negamax(pos, depth - 1);
 
-        position_print(pos);
-        printf("eval: %d\n", evaluate(pos));
+        // position_print(pos);
+        // printf("eval: %d\n\n", evaluate(pos));
 
         unmake_move(pos, old_flags, move);
 
