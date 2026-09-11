@@ -31,6 +31,10 @@
 #define WHITE_PAWN_START_RANK 1
 #define BLACK_PAWN_START_RANK 6
 
+#define DIRECTIONS_COUNT 8
+#define KNIGHT_OFFSETS_COUNT 8
+#define DIRECTIONS_SEP 4
+
 #define FEN_STARTPOS "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 #define FEN_TOKEN_DELIM " "
 
@@ -84,6 +88,10 @@ void position_set_fen(position_t *pos, const char *fen);
 
 char piece_to_char(piece_t piece);
 piece_t char_to_piece(char c);
+
+square_t find_king(position_t *pos, color_t side);
+
+bool is_square_attacked(position_t *pos, square_t square, color_t by_side);
 
 static inline piece_t type(piece_t piece) {
     return abs(piece);

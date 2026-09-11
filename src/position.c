@@ -255,3 +255,93 @@ void position_set_fen(position_t *pos, const char *fen) {
 void position_get_fen(position_t *pos, const char *fen) {
 
 }
+
+square_t find_king(position_t *pos, color_t side) {
+    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank)
+    for (int file = 0; file < BOARD_FILE_COUNT; ++file)
+    {
+        square_t square = {.rank = rank, .file = file};
+        piece_t piece = get_piece(pos, square);
+
+        if (match_piece(piece, PIECE_KING) && color(piece) == side)
+            return square;
+    }
+    return SQUARE_NONE;
+}
+
+static bool is_attacked_by_pawn(position_t *pos, square_t square, color_t by_side)
+{
+    square_t from_left = { square.rank - by_side, square.file - 1 };
+    square_t from_right = { square.rank - by_side, square.file + 1 };
+    if (is_square_on_board(from_left)) {
+        piece_t piece = get_piece(pos, from_left);
+        if (type(piece) == PIECE_PAWN && color(piece) == by_side)
+            return true;
+    }
+    if (is_square_on_board(from_right)) {
+        piece_t piece = get_piece(pos, from_right);
+        if (type(piece) == PIECE_PAWN && color(piece) == by_side) 
+            return true;
+    }
+    return false;
+}
+
+static bool is_attacked_by_knight(position_t *pos, square_t square, color_t by_side)
+{
+    static const square_t knight_offsets[KNIGHT_OFFSETS_COUNT] = {
+        { -2, -1 }, { -2, +1 }, { +2, -1 }, { +2, +1 },
+        { -1, -2 }, { -1, +2 }, { +1, -2 }, { +1, +2 }
+    };
+    for (int i = 0; i < KNIGHT_OFFSETS_COUNT; ++i) {
+        square_t from = square;
+        from.file += knight_offsets[i].file;
+        from.rank += knight_offsets[i].rank;
+
+        if (!is_square_on_board(from)) continue;
+
+        piece_t attacker = get_piece(pos, from);
+
+        if (match_piece(attacker, PIECE_KNIGHT) && color(attacker) == by_side)
+            return true;
+    }
+    return false;
+}
+
+static bool is_attacked_from_directions(position_t *pos, square_t square, color_t by_side)
+{
+    static const square_t directions[DIRECTIONS_COUNT] = {
+        { -1, -1 }, { -1, +1 }, { +1, -1 }, { +1, +1 }, // Диагонали
+        { -1,  0 }, { +1,  0 }, {  0, -1 }, {  0, +1 }  // Ортогонали
+    };
+    for (int i = 0; i < DIRECTIONS_COUNT; ++i)
+    for (int j = 1;; ++j) {
+        square_t from = square;
+        from.file += directions[i].file * j;
+        from.rank += directions[i].rank * j;
+
+        // Останавливаемся на краях доски
+        if (!is_square_on_board(from)) break;
+
+        piece_t attacker = get_piece(pos, from);
+
+        // Пропускаем пустые клетки
+        if (match_piece(attacker, PIECE_NONE)) continue;
+        // Останавливаемся на своих фигурах
+        if (color(attacker) == opposite(by_side)) break;
+
+        if (match_piece(attacker, PIECE_BISHOP) && i < DIRECTIONS_SEP) return true;
+        else if (match_piece(attacker, PIECE_ROOK) && i >= DIRECTIONS_SEP) return true;
+        else if (match_piece(attacker, PIECE_QUEEN)) return true;
+        else if (match_piece(attacker, PIECE_KING) && j == 1) return true;
+        else break;
+    }
+
+    return false;
+}
+
+bool is_square_attacked(position_t *pos, square_t square, color_t by_side)
+{
+    return is_attacked_by_pawn(pos, square, by_side) ||
+           is_attacked_by_knight(pos, square, by_side) || 
+           is_attacked_from_directions(pos, square, by_side);
+}

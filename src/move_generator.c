@@ -1,37 +1,8 @@
 #include <stdio.h>
-#include <stdlib.h>
 
 #include "move_generator.h"
 #include "make_move.h"
 #include "position.h"
-
-move_vector_t* move_vector_init() {
-    move_vector_t* new_vec = malloc(sizeof(move_vector_t));
-    new_vec->cap = MOVE_VEC_CAP;
-    new_vec->size = 0;
-    new_vec->array = calloc(new_vec->cap, sizeof(move_t));
-    return new_vec;
-}
-
-void move_vector_free(move_vector_t *mv) {
-    free(mv->array);
-    free(mv);
-}
-
-void move_vector_push(move_vector_t* vec, move_t move) {
-    if (vec->cap == vec->size)
-    {
-        vec->array = realloc(vec->array, 2 * vec->size * sizeof(move_t));
-        vec->cap = vec->cap * 2;
-    }
-    vec->array[vec->size] = move;
-    vec->size++;
-}
-
-move_t move_vector_pop(move_vector_t* vec) {
-    vec->size--;
-    return(vec->array[vec->size]);
-}
 
 int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {
@@ -492,113 +463,25 @@ move_t generate_move(position_t *pos, square_t from, square_t to,
     return move;
 }
 
-static bool is_attacked_by_pawn(position_t *pos, square_t square, color_t by_side)
-{
-    square_t from_left = { square.rank - by_side, square.file - 1 };
-    square_t from_right = { square.rank - by_side, square.file + 1 };
-    if (is_square_on_board(from_left)) {
-        piece_t piece = get_piece(pos, from_left);
-        if (type(piece) == PIECE_PAWN && color(piece) == by_side)
-            return true;
-    }
-    if (is_square_on_board(from_right)) {
-        piece_t piece = get_piece(pos, from_right);
-        if (type(piece) == PIECE_PAWN && color(piece) == by_side) 
-            return true;
-    }
-    return false;
+static inline bool is_castle_attacked(position_t *pos, move_t *move) {
+    return false; // TEMP
 }
 
-static bool is_attacked_by_knight(position_t *pos, square_t square, color_t by_side)
-{
-    static const square_t knight_offsets[KNIGHT_OFFSETS_COUNT] = {
-        { -2, -1 }, { -2, +1 }, { +2, -1 }, { +2, +1 },
-        { -1, -2 }, { -1, +2 }, { +1, -2 }, { +1, +2 }
-    };
-    for (int i = 0; i < KNIGHT_OFFSETS_COUNT; ++i) {
-        square_t from = square;
-        from.file += knight_offsets[i].file;
-        from.rank += knight_offsets[i].rank;
-
-        if (!is_square_on_board(from)) continue;
-
-        piece_t attacker = get_piece(pos, from);
-
-        if (match_piece(attacker, PIECE_KNIGHT) && color(attacker) == by_side)
-            return true;
-    }
-    return false;
-}
-
-static bool is_attacked_from_directions(position_t *pos, square_t square, color_t by_side)
-{
-    static const square_t directions[DIRECTIONS_COUNT] = {
-        { -1, -1 }, { -1, +1 }, { +1, -1 }, { +1, +1 }, // Диагонали
-        { -1,  0 }, { +1,  0 }, {  0, -1 }, {  0, +1 }  // Ортогонали
-    };
-    for (int i = 0; i < DIRECTIONS_COUNT; ++i)
-    for (int j = 1;; ++j) {
-        square_t from = square;
-        from.file += directions[i].file * j;
-        from.rank += directions[i].rank * j;
-
-        // Останавливаемся на краях доски
-        if (!is_square_on_board(from)) break;
-
-        piece_t attacker = get_piece(pos, from);
-
-        // Пропускаем пустые клетки
-        if (match_piece(attacker, PIECE_NONE)) continue;
-        // Останавливаемся на своих фигурах
-        if (color(attacker) == opposite(by_side)) break;
-
-        if (match_piece(attacker, PIECE_BISHOP) && i < DIRECTIONS_SEP) return true;
-        else if (match_piece(attacker, PIECE_ROOK) && i >= DIRECTIONS_SEP) return true;
-        else if (match_piece(attacker, PIECE_QUEEN)) return true;
-        else if (match_piece(attacker, PIECE_KING) && j == 1) return true;
-        else break;
-    }
-
-    return false;
-}
-
-static bool is_square_attacked(position_t *pos, square_t square, color_t by_side)
-{
-    return is_attacked_by_pawn(pos, square, by_side) ||
-           is_attacked_by_knight(pos, square, by_side) || 
-           is_attacked_from_directions(pos, square, by_side);
-}
-
-square_t find_king(position_t *pos, color_t side) {
-    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank)
-    for (int file = 0; file < BOARD_FILE_COUNT; ++file)
-    {
-        square_t square = {.rank = rank, .file = file};
-        piece_t piece = get_piece(pos, square);
-
-        if (match_piece(piece, PIECE_KING) && color(piece) == side)
-            return square;
-    }
-    return SQUARE_NONE;
-}
-
-static bool is_move_legal(position_t *pos, move_t *move)
+bool is_move_legal(position_t *pos, move_t *move)
 {
     color_t side = side_to_move(pos);
     position_flags_t old_flags = pos->flags;
 
     make_move(pos, move);
-    bool legal = !is_square_attacked(pos, find_king(pos, side), opposite(side));
+    bool legal = !is_king_in_check(pos, side) && !is_castle_attacked(pos, move);
     unmake_move(pos, old_flags, move);
 
     return legal;
 }
 
-move_vector_t* generate_moves(position_t *pos)
+int generate_moves(position_t *pos, move_t *moves)
 {
-    // Создаем вектор для хранения ходов
-    move_vector_t *moves = move_vector_init();
-
+    int move_count = 0;
     // Перебираем все фигуры
     for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank)
     for (int file = 0; file < BOARD_FILE_COUNT; ++file)
@@ -631,13 +514,13 @@ move_vector_t* generate_moves(position_t *pos)
                 move_t promote_knight = generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT * color(piece));
 
                 if (is_move_legal(pos, &promote_queen))
-                    move_vector_push(moves, promote_queen);
+                    moves[move_count++] = promote_queen;
                 if (is_move_legal(pos, &promote_rook))
-                    move_vector_push(moves, promote_rook);
+                    moves[move_count++] = promote_rook;
                 if (is_move_legal(pos, &promote_bishop))
-                    move_vector_push(moves, promote_bishop);
+                    moves[move_count++] = promote_bishop;
                 if (is_move_legal(pos, &promote_knight))
-                    move_vector_push(moves, promote_knight);
+                    moves[move_count++] = promote_knight;
             }
             else {
                 move_t move = generate_move(pos, 
@@ -648,12 +531,12 @@ move_vector_t* generate_moves(position_t *pos)
                     PIECE_NONE
                 );
                 if (is_move_legal(pos, &move))
-                    move_vector_push(moves, move);
+                    moves[move_count++] = move;
             }
         }
     }
-
-    return moves;
+    
+    return move_count;
 }
 
 void print_square(square_t square) {

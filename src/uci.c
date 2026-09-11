@@ -20,7 +20,7 @@ void uci_repl(position_t *pos) {
         uci_poll(pos);
 
         if (search_running) {
-            move_t best_move = search(pos, 5);
+            move_t best_move = search(pos, 3);
 
             if (match_square(best_move.to, SQUARE_NONE)) {
                 engine_error("Couldn't find any moves");      

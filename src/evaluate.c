@@ -13,22 +13,22 @@ int evaluate(position_t *pos) {
         switch (type(get_piece(pos, (square_t){rank, file})))
         {
         case PIECE_PAWN:
-            piece_value = 100;
+            piece_value = VALUE_PAWN;
             break;
         case PIECE_KNIGHT:
-            piece_value = 300;
+            piece_value = VALUE_KNIGHT;
             break;
         case PIECE_BISHOP:
-            piece_value = 300;
+            piece_value = VALUE_BISHOP;
             break;
         case PIECE_ROOK:
-            piece_value = 500;
+            piece_value = VALUE_ROOK;
             break;
         case PIECE_QUEEN:
-            piece_value = 900;
+            piece_value = VALUE_QUEEN;
             break;
         case PIECE_KING:
-            piece_value = 999999;
+            piece_value = VALUE_MATE;
             break;
         default:
             break;
