@@ -117,7 +117,7 @@ void position_print_board(position_t *pos) {
 
 void position_print_flags(position_t *pos) {
     printf("Side to move: %c\n", pos->flags.side_to_move == COLOR_WHITE ? 'w' : 'b');
-    printf("Half moves: %d\n", pos->flags.half_moves);
+    printf("Half moves: %lu\n", pos->flags.half_moves);
     int ep_rank = pos->flags.en_passant_target.rank;
     int ep_file = pos->flags.en_passant_target.file;
     if (ep_rank != -1 && ep_file != -1)
@@ -257,7 +257,7 @@ void position_get_fen(position_t *pos, const char *fen) {
 }
 
 square_t find_king(position_t *pos, color_t side) {
-    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank)
+    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank) {
     for (int file = 0; file < BOARD_FILE_COUNT; ++file)
     {
         square_t square = {.rank = rank, .file = file};
@@ -265,7 +265,7 @@ square_t find_king(position_t *pos, color_t side) {
 
         if (match_piece(piece, PIECE_KING) && color(piece) == side)
             return square;
-    }
+    }}
     return SQUARE_NONE;
 }
 
@@ -313,7 +313,7 @@ static bool is_attacked_from_directions(position_t *pos, square_t square, color_
         { -1, -1 }, { -1, +1 }, { +1, -1 }, { +1, +1 }, // Диагонали
         { -1,  0 }, { +1,  0 }, {  0, -1 }, {  0, +1 }  // Ортогонали
     };
-    for (int i = 0; i < DIRECTIONS_COUNT; ++i)
+    for (int i = 0; i < DIRECTIONS_COUNT; ++i) {
     for (int j = 1;; ++j) {
         square_t from = square;
         from.file += directions[i].file * j;
@@ -334,7 +334,7 @@ static bool is_attacked_from_directions(position_t *pos, square_t square, color_
         else if (match_piece(attacker, PIECE_QUEEN)) return true;
         else if (match_piece(attacker, PIECE_KING) && j == 1) return true;
         else break;
-    }
+    }}
 
     return false;
 }

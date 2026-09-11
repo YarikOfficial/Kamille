@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <ctype.h>
 
 #include "move_generator.h"
 #include "make_move.h"
@@ -483,7 +484,7 @@ int generate_moves(position_t *pos, move_t *moves)
 {
     int move_count = 0;
     // Перебираем все фигуры
-    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank)
+    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank) {
     for (int file = 0; file < BOARD_FILE_COUNT; ++file)
     {
         square_t square = {.rank = rank, .file = file};
@@ -534,7 +535,7 @@ int generate_moves(position_t *pos, move_t *moves)
                     moves[move_count++] = move;
             }
         }
-    }
+    }}
     
     return move_count;
 }
@@ -548,7 +549,7 @@ void print_move(move_t *move, const char* msg) {
     print_square(move->from);
     print_square(move->to);
     if (type(move->promote_to) != PIECE_NONE) 
-        printf("%c", piece_to_char(move->promote_to));
+        printf("%c", tolower(piece_to_char(move->promote_to)));
     putchar('\n');
 }
 

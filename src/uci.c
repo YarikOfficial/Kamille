@@ -132,10 +132,12 @@ void uci_position(position_t *pos) {
             square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
             square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
 
-            piece_t promote_to = strlen(move_opt) == 5 ? char_to_piece(move_opt[4]) : PIECE_NONE;
-
             piece_t piece = get_piece(pos, from);
             piece_t capture = get_piece(pos, to);
+
+            piece_t promote_to = strlen(move_opt) == 5 
+                                ? type(char_to_piece(move_opt[4])) * color(piece)
+                                : PIECE_NONE;
             
             move_t move = generate_move(pos, from, to, piece, capture, promote_to);
 

@@ -4,7 +4,7 @@
 
 int evaluate(position_t *pos) {
     int eval = 0;
-    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank)
+    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank) {
     for (int file = 0; file < BOARD_FILE_COUNT; ++file)
     {
         if (type(get_piece(pos, (square_t){rank, file})) == PIECE_NONE) continue;
@@ -37,7 +37,7 @@ int evaluate(position_t *pos) {
         if (color(get_piece(pos, (square_t){rank, file})) == COLOR_BLACK) piece_value = -piece_value;
 
         eval += piece_value;
-    }
+    }}
     
     return eval;
 }
