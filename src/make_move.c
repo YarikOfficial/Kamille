@@ -161,9 +161,22 @@ static void uncastle(position_t *pos, move_t *move) {
     }
 }
 
+static void unen_passant(position_t *pos, move_t *move) 
+{
+    if (!move->en_passant) return;
+
+    square_t target = {
+        .rank = move->to.rank - 1 * color(move->piece),
+        .file = move->to.file
+    };
+
+    pos->board[target.rank][target.file] = PIECE_PAWN * opposite(color(move->piece));
+}
+
 void unmake_move(position_t *pos, position_flags_t old_flags, move_t *move) 
 {
     unmove_piece(pos, move->from, move->to, move->piece, move->capture);
     uncastle(pos, move);
+    unen_passant(pos, move);
     pos->flags = old_flags;
 }

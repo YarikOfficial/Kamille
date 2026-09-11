@@ -4,6 +4,9 @@
 #include "position.h"
 
 #define MOVE_VEC_CAP 2
+#define DIRECTIONS_COUNT 8
+#define KNIGHT_OFFSETS_COUNT 8
+#define DIRECTIONS_SEP 4
 
 typedef struct move_vector_s {
     move_t *array;
@@ -23,3 +26,7 @@ move_t generate_move(position_t *pos, square_t from, square_t to,
 move_vector_t* generate_moves(position_t *pos);
 
 void move_vector_free(move_vector_t *mv);
+
+void print_move(move_t *move, const char* msg);
+void print_square(square_t square);
+void print_move_verbose(position_t *pos, move_t *move, const char* msg);

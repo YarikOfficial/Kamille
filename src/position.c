@@ -1,4 +1,8 @@
 #include "position.h"
+#include <string.h>
+#include <ctype.h>
+
+#include "evaluate.h"
 
 token_t reader = {0};
 
@@ -127,9 +131,10 @@ void position_print_flags(position_t *pos) {
         pos->flags.can_black_qs_castle ? 'q' : '-');
 }
 
-void position_print(position_t *pos) {
+void print_position(position_t *pos) {
     position_print_board(pos);
     position_print_flags(pos);
+    printf("Evaluation: %d\n", evaluate(pos));
 }
 
 void position_set_fen(position_t *pos, const char *fen) {

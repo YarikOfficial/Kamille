@@ -1,3 +1,4 @@
+#include "position.h"
 #include "string.h"
 #include "stdio.h"
 
@@ -5,6 +6,9 @@
 #include "search.h"
 #include "move_generator.h"
 
+void engine_error(const char *msg) {
+    fprintf(stderr, "Engine error: %s\n", msg);
+}
 
 bool uci_repl_running = false;
 bool search_running = false;
@@ -16,13 +20,17 @@ void uci_repl(position_t *pos) {
         uci_poll(pos);
 
         if (search_running) {
-            move_t best_move = search(pos, 4);
-            printf("bestmove %c%d%c%d", best_move.from.file + 'a', best_move.from.rank + 1,
-                                      best_move.to.file + 'a', best_move.to.rank + 1);
-            if (type(best_move.promote_to) != PIECE_NONE) 
-                printf("%c", piece_to_char(best_move.promote_to));
-            putchar('\n');
+            move_t best_move = search(pos, 5);
+
+            if (match_square(best_move.to, SQUARE_NONE)) {
+                engine_error("Couldn't find any moves");      
+                search_running = false;
+                break;
+            }
+
+            print_move(&best_move, "bestmove ");
             fflush(stdout);
+
             search_running = false; // TEMP
         }
     }

@@ -4,8 +4,6 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
-#include <ctype.h>
 
 #define BOARD_FILE_COUNT 8
 #define BOARD_RANK_COUNT 8
@@ -80,7 +78,7 @@ typedef struct {
 
 void position_print_board(position_t *pos);
 void position_print_flags(position_t *pos);
-void position_print(position_t *pos);
+void print_position(position_t *pos);
 
 void position_set_fen(position_t *pos, const char *fen);
 
@@ -111,8 +109,21 @@ static inline bool match_square(square_t a, square_t b) {
     return (a.rank == b.rank) && (a.file == b.file);
 }
 
+static inline bool is_square_on_board(square_t square) {
+    return square.rank >= 0 && square.rank < BOARD_RANK_COUNT &&
+           square.file >= 0 && square.file < BOARD_FILE_COUNT;
+}
+
 static inline bool is_white_move(position_t *pos) {
     return pos->flags.side_to_move == COLOR_WHITE;
+}
+
+static inline color_t side_to_move(position_t *pos) {
+    return pos->flags.side_to_move;
+}
+
+static inline color_t opposite(color_t side) {
+    return side == COLOR_WHITE ? COLOR_BLACK : COLOR_WHITE;
 }
 
 static inline bool is_alpha(char c) {

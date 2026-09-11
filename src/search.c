@@ -35,12 +35,12 @@ int negamax(position_t *pos, int depth) {
 
 move_t search(position_t *pos, int depth) {
     move_vector_t *moves = generate_moves(pos);
-    move_t best_move;
+    move_t best_move = {SQUARE_NONE, SQUARE_NONE};
     int max = INT_MIN;
 
-    puts("\nINITIAL POSITION:");
-    position_print(pos);
-    printf("eval: %d\n", evaluate(pos));
+    printf("INITIAL POSITION:\n");
+    print_position(pos);
+    putchar('\n');
 
     for (int i = 0; i < moves->size; ++i) {
         move_t *move = &moves->array[i];
@@ -50,23 +50,20 @@ move_t search(position_t *pos, int depth) {
 
         int score = -negamax(pos, depth - 1);
 
-        // position_print(pos);
-        // printf("eval: %d\n\n", evaluate(pos));
-
         unmake_move(pos, old_flags, move);
 
         if (score > max) {
             max = score;
             best_move = *move;
+
+            print_move_verbose(pos, &best_move, "MOVE: ");
+            printf("Score: %d\n", score);
+            putchar('\n');
         }
     }
 
-    puts("\nBEST MOVE:");
-    position_flags_t old_flags = pos->flags;
-    make_move(pos, &best_move);
-    position_print(pos);
-    printf("eval: %d\n", evaluate(pos));
-    unmake_move(pos, old_flags, &best_move);
+    print_move_verbose(pos, &best_move, "BEST MOVE: ");
+    putchar('\n');
 
     move_vector_free(moves);
 
