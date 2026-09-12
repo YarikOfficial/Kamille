@@ -464,8 +464,23 @@ move_t generate_move(position_t *pos, square_t from, square_t to,
     return move;
 }
 
-static inline bool is_castle_attacked(position_t *pos, move_t *move) {
-    return false; // TEMP
+static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) 
+{
+    if (!move->castle) return false;
+
+    // Замок под атакой? (Рокировка вправо)
+    for (int i = move->from.file; i <= move->to.file; ++i) {
+        square_t to_right = { move->from.rank, i };
+        if (is_square_attacked(pos, to_right, opposite(side))) return true;
+    }
+
+    // Замок под атакой? (Рокировка влево)
+    for (int i = move->from.file; i >= move->to.file; --i) {
+        square_t to_left = { move->from.rank, i };
+        if (is_square_attacked(pos, to_left, opposite(side))) return true;
+    }
+
+    return false;
 }
 
 bool is_move_legal(position_t *pos, move_t *move)
@@ -474,7 +489,7 @@ bool is_move_legal(position_t *pos, move_t *move)
     position_flags_t old_flags = pos->flags;
 
     make_move(pos, move);
-    bool legal = !is_king_in_check(pos, side) && !is_castle_attacked(pos, move);
+    bool legal = !is_king_in_check(pos, side) && !is_castle_attacked(pos, side, move);
     unmake_move(pos, old_flags, move);
 
     return legal;
