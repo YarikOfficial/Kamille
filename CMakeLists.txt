@@ -5,11 +5,11 @@ project(Kamille LANGUAGES C)
 
 add_executable(Kamille 
     src/main.c
+    src/engine.c
     src/evaluate.c
     src/make_move.c
     src/move_generator.c
     src/position.c
-    src/search.c
     src/uci.c
 )
 

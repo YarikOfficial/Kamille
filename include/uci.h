@@ -1,13 +1,9 @@
 #pragma once
 
-#include "position.h"
-
 #define UCI_INPUT_DELIM " \r\n\t"
 #define COMMAND_LIMIT 1042 * 16
 
-void uci_repl(position_t *pos);
-
-void uci_poll(position_t *pos);
+void uci_repl();
 
 // Closes the chess engine 
 void uci_quit();
@@ -22,7 +18,7 @@ void uci_isready();
 // Used to change the internal parameters of a chess engine.
 void uci_setoption();
 // Used to tell the engine to setup the provided position.
-void uci_position(position_t *pos);
+void uci_position();
 // Tells the engine to start calculation.
 void uci_go();
 // Tells the engine to halt calculation as soon as possible.

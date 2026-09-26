@@ -1,12 +1,10 @@
-#include "position.h"
+#include "engine.h"
 #include "uci.h"
 
 int main() {
-    position_t pos;
+    engine_start();
 
-    position_set_fen(&pos, FEN_STARTPOS);
-
-    uci_repl(&pos);
+    uci_repl();
 
     return 0;
 }
