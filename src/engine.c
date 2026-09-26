@@ -67,7 +67,6 @@ void engine_search() {
         if (value == VALUE_STOP) break;
 
         best_move = iter_best;
-
     }
 
     if (match_square(best_move.to, SQUARE_NONE)) {
@@ -77,14 +76,13 @@ void engine_search() {
         print_move(&best_move, "bestmove ");
         fflush(stdout);
     }
-
-    engine.status = ENGINE_WAITING;
 }
 
 void* engine_routine(void *arg) {
     while (engine.status != ENGINE_INACTIVE) {
         if (engine.status == ENGINE_SEARCHING) {
             engine_search();
+
             engine.status = ENGINE_WAITING;
             engine.stopping = false;
         }
@@ -96,12 +94,11 @@ void* engine_routine(void *arg) {
 void engine_start() {
     if (engine.status != ENGINE_INACTIVE) return;
 
+    engine.status = ENGINE_WAITING;
+    engine.depth = ENGINE_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
     pthread_create(&engine.thread, NULL, engine_routine, NULL);
-
-    engine.depth = ENGINE_DEFAULT_DEPTH;
-    engine.status = ENGINE_WAITING;
 }
 
 void engine_go() {

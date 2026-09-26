@@ -16,12 +16,14 @@ enum ENGINE_STATUS {
 
 typedef struct engine_s {
     pthread_t thread;
+    pthread_mutex_t mtx;
 
-    enum ENGINE_STATUS status;
-    position_t pos;
+    _Atomic enum ENGINE_STATUS status;
+    _Atomic bool stopping;
+
     uint32_t depth;
 
-    bool stopping;
+    position_t pos;
 } engine_t;
 
 void engine_start();
