@@ -14,18 +14,18 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     {
         // Обычный
         square_t move = { square.rank + 1, square.file };
-        if (get_piece(pos, move) == PIECE_NONE && 
+        if (type(get_piece(pos, move)) == PIECE_NONE && 
             square.rank + 1 < BOARD_RANK_COUNT)
         {
             return_targets[counter++] = move;
         }
 
         // Двойной
-        if (get_piece(pos, move) == PIECE_NONE && 
+        if (type(get_piece(pos, move)) == PIECE_NONE && 
             square.rank == WHITE_PAWN_START_RANK)
         {
             square_t double_move = { square.rank + 2, square.file };
-            if (get_piece(pos, double_move) == PIECE_NONE &&
+            if (type(get_piece(pos, double_move)) == PIECE_NONE &&
                 square.rank + 2 < BOARD_RANK_COUNT) 
             {
                 return_targets[counter++] = double_move;
@@ -34,7 +34,7 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
 
         // Взятие слева
         square_t left_move = { square.rank + 1, square.file - 1 };
-        if ((get_piece(pos, left_move) != PIECE_NONE || 
+        if ((type(get_piece(pos, left_move)) != PIECE_NONE || 
              match_square(left_move, pos->flags.en_passant_target)) &&
             square.rank + 1 < BOARD_RANK_COUNT &&
             square.file - 1 >= 0)
@@ -44,7 +44,7 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
 
         // Взятие справа
         square_t right_move = { square.rank + 1, square.file + 1 };
-        if ((get_piece(pos, right_move) != PIECE_NONE || 
+        if ((type(get_piece(pos, right_move)) != PIECE_NONE || 
              match_square(right_move, pos->flags.en_passant_target)) &&
             square.rank + 1 < BOARD_RANK_COUNT &&
             square.file + 1 < BOARD_FILE_COUNT)
@@ -57,18 +57,18 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     {
         // Обычный
         square_t move = { square.rank - 1, square.file };
-        if (get_piece(pos, move) == PIECE_NONE && 
+        if (type(get_piece(pos, move)) == PIECE_NONE && 
             square.rank - 1 >= 0)
         {
             return_targets[counter++] = move;
         }
 
         // Двойной
-        if (get_piece(pos, move) == PIECE_NONE && 
+        if (type(get_piece(pos, move)) == PIECE_NONE && 
             square.rank == BLACK_PAWN_START_RANK)
         {
             square_t double_move = { square.rank - 2, square.file };
-            if (get_piece(pos, double_move) == PIECE_NONE && 
+            if (type(get_piece(pos, double_move)) == PIECE_NONE && 
                 square.rank - 2 >= 0)
             {
                 return_targets[counter++] = double_move;
@@ -77,7 +77,7 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
 
         // Взятие слева
         square_t left_move = { square.rank - 1, square.file - 1 };
-        if ((get_piece(pos, left_move) != PIECE_NONE || 
+        if ((type(get_piece(pos, left_move)) != PIECE_NONE || 
              match_square(left_move, pos->flags.en_passant_target)) && 
             square.rank - 1 >= 0 && 
             square.file - 1 >= 0)
@@ -87,7 +87,7 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
 
         // Взятие справа
         square_t right_move = { square.rank - 1, square.file + 1 };
-        if ((get_piece(pos, right_move) != PIECE_NONE || 
+        if ((type(get_piece(pos, right_move)) != PIECE_NONE || 
              match_square(right_move, pos->flags.en_passant_target)) && 
             square.rank - 1 >= 0 && 
             square.file + 1 < BOARD_FILE_COUNT) 
@@ -203,28 +203,28 @@ int get_rook_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     while (rank >= 0)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank--][file] != PIECE_NONE) break;
+        if (type(pos->board[rank--][file]) != PIECE_NONE) break;
     }
     rank = square.rank + 1;
     file = square.file;
     while (rank < BOARD_RANK_COUNT)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank++][file] != PIECE_NONE) break;
+        if (type(pos->board[rank++][file]) != PIECE_NONE) break;
     }
     rank = square.rank;
     file = square.file - 1;
     while (file >= 0)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank][file--] != PIECE_NONE) break;
+        if (type(pos->board[rank][file--]) != PIECE_NONE) break;
     }
     rank = square.rank;
     file = square.file + 1;
     while (file < BOARD_FILE_COUNT)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank][file++] != PIECE_NONE) break;
+        if (type(pos->board[rank][file++]) != PIECE_NONE) break;
     }
     
     return counter;
@@ -240,56 +240,56 @@ int get_queen_moves(position_t* pos, square_t square, piece_t piece, square_t* r
     while (rank >= 0 && file >= 0)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank--][file--] != PIECE_NONE) break;
+        if (type(pos->board[rank--][file--]) != PIECE_NONE) break;
     }
     rank = square.rank - 1;
     file = square.file + 1;
     while (rank >= 0 && file < BOARD_FILE_COUNT)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank--][file++] != PIECE_NONE) break;
+        if (type(pos->board[rank--][file++]) != PIECE_NONE) break;
     }
     rank = square.rank + 1;
     file = square.file - 1;
     while (rank < BOARD_RANK_COUNT && file >= 0)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank++][file--] != PIECE_NONE) break;
+        if (type(pos->board[rank++][file--]) != PIECE_NONE) break;
     }
     rank = square.rank + 1;
     file = square.file + 1;
     while (rank < BOARD_RANK_COUNT && file < BOARD_FILE_COUNT)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank++][file++] != PIECE_NONE) break;
+        if (type(pos->board[rank++][file++]) != PIECE_NONE) break;
     }
     rank = square.rank - 1;
     file = square.file;
     while (rank >= 0)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank--][file] != PIECE_NONE) break;
+        if (type(pos->board[rank--][file]) != PIECE_NONE) break;
     }
     rank = square.rank + 1;
     file = square.file;
     while (rank < BOARD_RANK_COUNT)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank++][file] != PIECE_NONE) break;
+        if (type(pos->board[rank++][file]) != PIECE_NONE) break;
     }
     rank = square.rank;
     file = square.file - 1;
     while (file >= 0)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank][file--] != PIECE_NONE) break;
+        if (type(pos->board[rank][file--]) != PIECE_NONE) break;
     }
     rank = square.rank;
     file = square.file + 1;
     while (file < BOARD_FILE_COUNT)
     {
         return_targets[counter++] = (square_t){ rank, file };
-        if (pos->board[rank][file++] != PIECE_NONE) break;
+        if (type(pos->board[rank][file++]) != PIECE_NONE) break;
     }
     return counter;
 }
@@ -361,8 +361,8 @@ int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     }  
     if (((color(piece) == COLOR_WHITE && pos->flags.can_white_ks_castle) || 
         (color(piece) == COLOR_BLACK && pos->flags.can_black_ks_castle)) && 
-        pos->board[square.rank][square.file + 1] == PIECE_NONE &&
-        pos->board[square.rank][square.file + 2] == PIECE_NONE &&
+        type(pos->board[square.rank][square.file + 1]) == PIECE_NONE &&
+        type(pos->board[square.rank][square.file + 2]) == PIECE_NONE &&
         square.file < BOARD_FILE_COUNT - 3 )
     {
         return_targets[counter] = (square_t){
@@ -373,9 +373,9 @@ int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     }
     if (((color(piece) == COLOR_WHITE && pos->flags.can_white_qs_castle) || 
         (color(piece) == COLOR_BLACK && pos->flags.can_black_qs_castle)) &&
-        pos->board[square.rank][square.file - 1] == PIECE_NONE &&
-        pos->board[square.rank][square.file - 2] == PIECE_NONE &&
-        pos->board[square.rank][square.file - 3] == PIECE_NONE &&
+        type(pos->board[square.rank][square.file - 1]) == PIECE_NONE &&
+        type(pos->board[square.rank][square.file - 2]) == PIECE_NONE &&
+        type(pos->board[square.rank][square.file - 3]) == PIECE_NONE &&
         square.file >= 3)
     {
         return_targets[counter] = (square_t){

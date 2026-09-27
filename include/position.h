@@ -41,7 +41,6 @@
 #define FEN_STARTPOS "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 #define FEN_TOKEN_DELIM " "
 
-#define PIECE_SIDE_COUNT 6
 #define COLOR_COUNT 2
 
 typedef enum : int8_t {
@@ -51,13 +50,14 @@ typedef enum : int8_t {
 } color_t;
 
 typedef enum : int8_t {
-    PIECE_NONE,
     PIECE_PAWN,
     PIECE_KNIGHT,
     PIECE_BISHOP,
     PIECE_ROOK,
     PIECE_QUEEN,
-    PIECE_KING
+    PIECE_KING,
+    PIECE_COUNT,
+    PIECE_NONE,
 } piece_t;
 
 typedef struct square_s {
@@ -104,7 +104,7 @@ static inline piece_t type(piece_t piece) {
 }
 
 static inline color_t color(piece_t piece) {
-    return piece == PIECE_NONE ? COLOR_NONE : piece > 0 ? COLOR_WHITE : COLOR_BLACK;
+    return type(piece) == PIECE_NONE ? COLOR_NONE : piece > 0 ? COLOR_WHITE : COLOR_BLACK;
 }
 
 static inline piece_t get_piece(position_t *pos, square_t square) {
