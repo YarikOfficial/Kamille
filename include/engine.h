@@ -1,18 +1,28 @@
 #pragma once
 
 #include "position.h"
+#include "make_move.h"
 
 #include <stdio.h>
 #include <stdint.h>
 
-#define ENGINE_DEFAULT_DEPTH 4
+#define ENGINE_DEFAULT_DEPTH 5
+
+#define TT_SIZE (1 << 20)
+#define TT_MASK (TT_SIZE - 1)
 
 enum ENGINE_STATUS { 
     ENGINE_INACTIVE, 
     ENGINE_WAITING,
-
     ENGINE_SEARCHING, 
 };
+
+typedef struct tt_entry_s {
+    uint64_t hash;
+    uint32_t depth;
+    move_t best_move;
+    int score;
+} tt_entry_t;
 
 typedef struct engine_s {
     pthread_t thread;

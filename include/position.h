@@ -42,6 +42,7 @@
 #define FEN_TOKEN_DELIM " "
 
 #define COLOR_COUNT 2
+#define PIECE_COUNT 6
 
 typedef enum : int8_t {
     COLOR_BLACK = -1,
@@ -50,14 +51,13 @@ typedef enum : int8_t {
 } color_t;
 
 typedef enum : int8_t {
+    PIECE_NONE,
     PIECE_PAWN,
     PIECE_KNIGHT,
     PIECE_BISHOP,
     PIECE_ROOK,
     PIECE_QUEEN,
     PIECE_KING,
-    PIECE_COUNT,
-    PIECE_NONE,
 } piece_t;
 
 typedef struct square_s {
@@ -78,6 +78,7 @@ typedef struct position_flags_s{
 typedef struct position_s {
     position_flags_t flags;
     int8_t board[BOARD_RANK_COUNT][BOARD_FILE_COUNT];
+    uint64_t hash;
 } position_t;
 
 typedef struct {

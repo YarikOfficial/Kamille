@@ -1,23 +1,24 @@
 #include "zobrist.h"
 #include "position.h"
+#include "make_move.h"
 
 #include <stdint.h>
 
-static uint64_t zobrist_keys[BOARD_RANK_COUNT][BOARD_FILE_COUNT][COLOR_COUNT][PIECE_COUNT];
-static uint64_t zobrist_side[COLOR_COUNT];
-static uint64_t zobrist_castling[CASTLING_VARIATIONS];
-static uint64_t zobrist_en_passant[BOARD_FILE_COUNT];
+static zhash_t zobrist_keys[BOARD_RANK_COUNT][BOARD_FILE_COUNT][COLOR_COUNT][PIECE_COUNT];
+static zhash_t zobrist_side[COLOR_COUNT];
+static zhash_t zobrist_castling[CASTLING_VARIATIONS];
+static zhash_t zobrist_en_passant[BOARD_FILE_COUNT];
 
-static uint64_t splitmix_state;
+static zhash_t splitmix_state;
 
-void splitmix_srand(uint64_t seed) {
+void splitmix_srand(zhash_t seed) {
     splitmix_state = (seed == 0) ? 5489ULL : seed;
 }
 
-uint64_t splitmix_rand() {
+zhash_t splitmix_rand() {
     splitmix_state += 0x9e3779b97f4a7c15;
 
-    uint64_t z = splitmix_state;
+    zhash_t z = splitmix_state;
     z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9;
     z = (z ^ (z >> 27)) * 0x94d049bb133111eb;
     return z ^ (z >> 31);
@@ -45,8 +46,8 @@ void zobrist_generate_keys() {
     }
 }
 
-uint64_t zobrist_generate_hash(position_t *pos) {
-    uint64_t hash = 0;
+void zobrist_compute(position_t *pos) {
+    zhash_t hash = 0;
 
     // Фигуры
     for (int r = 0; r < BOARD_RANK_COUNT; ++r) {
@@ -72,5 +73,14 @@ uint64_t zobrist_generate_hash(position_t *pos) {
     if (!match_square(ep, SQUARE_NONE))
         hash ^= zobrist_en_passant[ep.file];
 
-    return hash;
+    pos->hash = hash;
+}
+
+void zobrist_update(position_t *pos, move_t *move) {
+    pos->hash ^= zobrist_keys[move->to.rank][move->to.file][color(move->capture)][type(move->capture)];
+    pos->hash ^= zobrist_keys[move->to.rank][move->to.file][color(move->piece)][type(move->piece)];
+    pos->hash ^= zobrist_keys[move->from.rank][move->from.file][color(move->piece)][type(move->piece)];
+    // move->castle;
+    // move->promote_to;
+    // move->en_passant;
 }

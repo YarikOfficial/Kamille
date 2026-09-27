@@ -3,6 +3,7 @@
 #include <ctype.h>
 
 #include "evaluate.h"
+#include "zobrist.h"
 
 token_t reader = {0};
 
@@ -140,6 +141,8 @@ void print_position(position_t *pos) {
 void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
+    memset(pos->board, PIECE_NONE, BOARD_RANK_COUNT * BOARD_FILE_COUNT);
+
     fen_reader_init(fen);
 
     int rank = BOARD_RANK_COUNT - 1;
@@ -250,6 +253,8 @@ void position_set_fen(position_t *pos, const char *fen) {
         int ply_count = atoi(reader.str + reader.pos); // TODO: сделать лучше
         pos->flags.half_moves = ply_count;
     }
+
+    zobrist_compute(pos);
 }
 
 void position_get_fen(position_t *pos, const char *fen) {

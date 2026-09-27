@@ -1,7 +1,9 @@
 #include <stdlib.h>
 
 #include "make_move.h"
+#include "move_generator.h"
 #include "position.h"
+#include "zobrist.h"
 
 static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
     set_piece(pos, to, piece);
@@ -138,6 +140,9 @@ void make_move(position_t *pos, move_t *move)
     
     // Чередование игрока
     pos->flags.side_to_move = -pos->flags.side_to_move;
+
+    // Хеш
+    zobrist_compute(pos);
 }
 
 static void uncastle(position_t *pos, move_t *move) {
@@ -179,4 +184,5 @@ void unmake_move(position_t *pos, position_flags_t old_flags, move_t *move)
     uncastle(pos, move);
     unen_passant(pos, move);
     pos->flags = old_flags;
+    zobrist_compute(pos);
 }

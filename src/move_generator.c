@@ -14,18 +14,18 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     {
         // Обычный
         square_t move = { square.rank + 1, square.file };
-        if (type(get_piece(pos, move)) == PIECE_NONE && 
+        if (match_piece(get_piece(pos, move), PIECE_NONE) && 
             square.rank + 1 < BOARD_RANK_COUNT)
         {
             return_targets[counter++] = move;
         }
 
         // Двойной
-        if (type(get_piece(pos, move)) == PIECE_NONE && 
+        if (match_piece(get_piece(pos, move), PIECE_NONE) && 
             square.rank == WHITE_PAWN_START_RANK)
         {
             square_t double_move = { square.rank + 2, square.file };
-            if (type(get_piece(pos, double_move)) == PIECE_NONE &&
+            if (match_piece(get_piece(pos, double_move), PIECE_NONE) &&
                 square.rank + 2 < BOARD_RANK_COUNT) 
             {
                 return_targets[counter++] = double_move;
@@ -57,18 +57,18 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     {
         // Обычный
         square_t move = { square.rank - 1, square.file };
-        if (type(get_piece(pos, move)) == PIECE_NONE && 
+        if (match_piece(get_piece(pos, move), PIECE_NONE) && 
             square.rank - 1 >= 0)
         {
             return_targets[counter++] = move;
         }
 
         // Двойной
-        if (type(get_piece(pos, move)) == PIECE_NONE && 
+        if (match_piece(get_piece(pos, move), PIECE_NONE) && 
             square.rank == BLACK_PAWN_START_RANK)
         {
             square_t double_move = { square.rank - 2, square.file };
-            if (type(get_piece(pos, double_move)) == PIECE_NONE && 
+            if (match_piece(get_piece(pos, double_move), PIECE_NONE) && 
                 square.rank - 2 >= 0)
             {
                 return_targets[counter++] = double_move;
@@ -361,8 +361,8 @@ int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     }  
     if (((color(piece) == COLOR_WHITE && pos->flags.can_white_ks_castle) || 
         (color(piece) == COLOR_BLACK && pos->flags.can_black_ks_castle)) && 
-        type(pos->board[square.rank][square.file + 1]) == PIECE_NONE &&
-        type(pos->board[square.rank][square.file + 2]) == PIECE_NONE &&
+        match_piece(pos->board[square.rank][square.file + 1], PIECE_NONE) &&
+        match_piece(pos->board[square.rank][square.file + 2], PIECE_NONE) &&
         square.file < BOARD_FILE_COUNT - 3 )
     {
         return_targets[counter] = (square_t){
@@ -373,9 +373,9 @@ int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     }
     if (((color(piece) == COLOR_WHITE && pos->flags.can_white_qs_castle) || 
         (color(piece) == COLOR_BLACK && pos->flags.can_black_qs_castle)) &&
-        type(pos->board[square.rank][square.file - 1]) == PIECE_NONE &&
-        type(pos->board[square.rank][square.file - 2]) == PIECE_NONE &&
-        type(pos->board[square.rank][square.file - 3]) == PIECE_NONE &&
+        match_piece(pos->board[square.rank][square.file - 1], PIECE_NONE) &&
+        match_piece(pos->board[square.rank][square.file - 2], PIECE_NONE) &&
+        match_piece(pos->board[square.rank][square.file - 3], PIECE_NONE) &&
         square.file >= 3)
     {
         return_targets[counter] = (square_t){
@@ -506,7 +506,7 @@ int generate_moves(position_t *pos, move_t *moves)
         piece_t piece = get_piece(pos, square);
 
         // Пропускаем пустые клетки
-        if (type(piece) == PIECE_NONE) continue;
+        if (match_piece(piece, PIECE_NONE)) continue;
         // Оставляем только фигуры подходящего цвета
         if (is_white_move(pos) && (color(piece) == COLOR_BLACK)) continue;
         if (!is_white_move(pos) && (color(piece) == COLOR_WHITE)) continue;

@@ -9,12 +9,35 @@
 #include "make_move.h"
 #include "evaluate.h"
 #include "position.h"
+#include "zobrist.h"
 
 static engine_t engine;
+
+// Transposition Table
+static tt_entry_t tt[TT_SIZE];
+
+static tt_entry_t tt_read(zhash_t hash) {
+    return tt[hash & TT_MASK];
+}
+
+static void tt_write(zhash_t hash, int score, int depth, move_t best_move) {
+    tt_entry_t entry = {
+        .hash = hash,
+        .score = score,
+        .depth = depth,
+        .best_move = best_move
+    };
+    tt[hash & TT_MASK] = entry;
+}
 
 static int negamax(position_t *pos, int depth, move_t *return_best) {
     if (engine.stopping)
         return VALUE_STOP;
+
+    tt_entry_t entry = tt_read(pos->hash);
+    if (entry.hash == pos->hash && entry.depth >= depth) 
+        return entry.score;
+
 
     move_t move_buffer[MOVE_BUFFER_LIMIT];
     int move_count = generate_moves(pos, move_buffer);
@@ -24,7 +47,7 @@ static int negamax(position_t *pos, int depth, move_t *return_best) {
             return -(VALUE_MATE + depth);
         }
         else {
-            return VALUE_STALEMATE;
+            return -VALUE_STALEMATE;
         }
     }
 
@@ -39,6 +62,7 @@ static int negamax(position_t *pos, int depth, move_t *return_best) {
     }
 
     int max_score = INT_MIN;
+    move_t *best_move = NULL;
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &move_buffer[i];
 
@@ -49,12 +73,15 @@ static int negamax(position_t *pos, int depth, move_t *return_best) {
 
         unmake_move(pos, old_flags, move);
 
+
         if (score > max_score) {
             max_score = score;
-            if (return_best) *return_best = *move;
+            best_move = move;
         }
     }
 
+    if (return_best) *return_best = *best_move;
+    tt_write(pos->hash, max_score, depth, *best_move);
     return max_score;
 }
 
@@ -97,6 +124,8 @@ void* engine_routine(void *arg) {
 
 void engine_start() {
     if (engine.status != ENGINE_INACTIVE) return;
+
+    zobrist_generate_keys();
 
     engine.status = ENGINE_WAITING;
     engine.depth = ENGINE_DEFAULT_DEPTH;

@@ -1,4 +1,11 @@
 #pragma once
 
+#include "position.h"
+
 #define ZOBRIST_SEED 0x9E3779B97F4A7C15ULL
 #define CASTLING_VARIATIONS 16
+
+typedef uint64_t zhash_t ;
+
+void zobrist_generate_keys();
+void zobrist_compute(position_t *pos);
