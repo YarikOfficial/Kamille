@@ -17,3 +17,7 @@ typedef struct move_s {
 void make_move(position_t *pos, move_t *move);
 
 void unmake_move(position_t *pos, position_flags_t old_flags, move_t *move);
+
+static inline bool is_move_capture(move_t *move) {
+    return !match_piece(move->capture, PIECE_NONE);
+}

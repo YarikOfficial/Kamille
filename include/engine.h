@@ -6,29 +6,36 @@
 #include <stdio.h>
 #include <stdint.h>
 
-#define ENGINE_DEFAULT_DEPTH 5
+#define ENGINE_DEFAULT_DEPTH 6
 
 #define TT_SIZE (1 << 20)
 #define TT_MASK (TT_SIZE - 1)
 
-enum ENGINE_STATUS { 
+typedef enum ENGINE_STATUS : uint8_t { 
     ENGINE_INACTIVE, 
     ENGINE_WAITING,
     ENGINE_SEARCHING, 
-};
+} engine_status_t;
+
+typedef enum SCORE_TYPE : uint8_t {
+    SCORE_LOWER,
+    SCORE_EXACT,
+    SCORE_UPPER
+} score_type_t;
 
 typedef struct tt_entry_s {
     uint64_t hash;
     uint32_t depth;
     move_t best_move;
     int score;
+    score_type_t score_type;
 } tt_entry_t;
 
 typedef struct engine_s {
     pthread_t thread;
     pthread_mutex_t mtx;
 
-    _Atomic enum ENGINE_STATUS status;
+    _Atomic engine_status_t status;
     _Atomic bool stopping;
 
     uint32_t depth;
