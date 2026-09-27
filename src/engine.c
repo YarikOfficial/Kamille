@@ -230,7 +230,7 @@ void engine_search() {
     }
 }
 
-int engine_routine() {
+int engine_routine(void *arg) {
     while (engine.status != ENGINE_INACTIVE) {
         if (engine.status == ENGINE_SEARCHING) {
             engine_search();
@@ -245,6 +245,7 @@ int engine_routine() {
     }
 
     return 0;
+    return 0;
 }
 
 void engine_start() {
@@ -256,6 +257,7 @@ void engine_start() {
     engine.depth = ENGINE_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
+    thrd_create(&engine.thread, engine_routine, NULL);
     thrd_create(&engine.thread, engine_routine, NULL);
 }
 
