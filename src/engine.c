@@ -3,6 +3,7 @@
 #include <pthread.h>
 #include <limits.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "engine.h"
 
@@ -16,6 +17,10 @@ static engine_t engine;
 
 // Transposition Table
 static tt_entry_t tt[TT_SIZE];
+
+void tt_reset() {
+    memset(tt, 0, sizeof(tt));
+}
 
 static tt_entry_t tt_read(zhash_t hash) {
     return tt[hash & TT_MASK];
@@ -111,9 +116,37 @@ static void reorder_moves_tt(move_t move_buffer[], int move_count, move_t best_m
     }
 }
 
+static int quiescence(position_t *pos, int alpha, int beta) {
+    if (engine.stopping) return VALUE_STOP;
+
+    // Эта позиция
+    int best_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+    if (best_score >= beta) return best_score;
+    if (best_score > alpha) alpha = best_score;
+
+    // Генерируем ходы
+    move_t move_buffer[MOVE_BUFFER_LIMIT];
+    int move_count = generate_volatile(pos, move_buffer);
+
+    // Проверяем дочерние узлы
+    for (int i = 0; i < move_count; ++i) {
+        move_t *move = &move_buffer[i];
+
+        position_flags_t old_flags = pos->flags;
+        make_move(pos, move);
+        int score = -quiescence(pos, -beta, -alpha);
+        unmake_move(pos, old_flags, move);
+
+        if (score > best_score) best_score = score;
+        if (score > alpha) alpha = score;
+        if (alpha >= beta) break;
+    }
+
+    return best_score;
+}
+
 static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *return_best) {
-    if (engine.stopping)
-        return VALUE_STOP;
+    if (engine.stopping) return VALUE_STOP;
 
     // Генерируем ходы
     move_t move_buffer[MOVE_BUFFER_LIMIT];
@@ -127,10 +160,9 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
     if (is_draw(pos, move_count)) {
         return -VALUE_DRAW;
     }
-
     // Лист
     if (depth == 0) {
-        return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+        return quiescence(pos, -beta, -alpha);
     }
 
     // Ставим взятия первыми

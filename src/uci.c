@@ -52,7 +52,7 @@ void uci_uci() {
 }
 
 void uci_newgame() {
-
+    tt_reset();
 }
 
 void uci_isready() {

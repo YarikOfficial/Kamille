@@ -43,6 +43,8 @@ typedef struct engine_s {
     position_t pos;
 } engine_t;
 
+void tt_reset();
+
 void engine_start();
 void engine_go();
 void engine_stop();
