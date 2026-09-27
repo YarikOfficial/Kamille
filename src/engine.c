@@ -20,77 +20,158 @@ static tt_entry_t tt_read(zhash_t hash) {
     return tt[hash & TT_MASK];
 }
 
-static void tt_write(zhash_t hash, int score, int depth, move_t best_move) {
+static void tt_write(zhash_t hash, int score, int depth, 
+                     move_t best_move, score_type_t score_type) {
     tt_entry_t entry = {
         .hash = hash,
         .score = score,
         .depth = depth,
-        .best_move = best_move
+        .best_move = best_move,
+        .score_type = score_type
     };
     tt[hash & TT_MASK] = entry;
 }
 
-static int negamax(position_t *pos, int depth, move_t *return_best) {
-    if (engine.stopping)
-        return VALUE_STOP;
+static bool is_entry_valid(tt_entry_t *entry, position_t *pos, int depth, int alpha, int beta) {
+    if (entry->hash != pos->hash) return false;
+    if (entry->depth < depth) return false;
 
-    tt_entry_t entry = tt_read(pos->hash);
-    if (entry.hash == pos->hash && entry.depth >= depth) 
-        return entry.score;
-
-
-    move_t move_buffer[MOVE_BUFFER_LIMIT];
-    int move_count = generate_moves(pos, move_buffer);
-
-    if (move_count == 0) {
-        if (is_king_in_check(pos, side_to_move(pos))) {
-            return -(VALUE_MATE + depth);
-        }
-        else {
-            return -VALUE_STALEMATE;
-        }
+    switch (entry->score_type) {
+    case SCORE_LOWER:
+        return entry->score >= beta;
+    case SCORE_EXACT:
+        return true;
+    case SCORE_UPPER:
+        return entry->score <= alpha;
     }
+
+    return false;
+}
+
+static bool is_mate(position_t *pos, int move_count) {
+    return move_count == 0 && is_king_in_check(pos, side_to_move(pos));
+}
+
+static bool is_draw(position_t *pos, int move_count) {
+    // Правило 50 ходов
+    if (pos->flags.half_moves >= 100)
+        return true;
 
     // TODO: Правило трех повторений
 
-    if (pos->flags.half_moves >= 100) {
-        return VALUE_STALEMATE;
+    // Пат
+    if (move_count == 0 && !is_king_in_check(pos, side_to_move(pos)))
+        return true;
+
+    return false;
+}
+
+static void reorder_moves_capture(move_t move_buffer[], int move_count) {
+    int capture_count = 0;
+    if (is_move_capture(&move_buffer[0])) capture_count++;
+
+    for (int m = 1; m < move_count; ++m) {
+        move_t *move = &move_buffer[m];
+        if (is_move_capture(move)) {
+            move_t t = move_buffer[capture_count];
+            move_buffer[capture_count] = move_buffer[m];
+            move_buffer[m] = t;
+
+            capture_count++;
+        }
+    }
+}
+
+static void reorder_moves_tt(move_t move_buffer[], int move_count, move_t best_move) {
+    if (match_square(best_move.from, SQUARE_NONE)) return;
+
+    for (int m = 1; m < move_count; ++m) {
+        if (match_square(move_buffer[m].from, best_move.from) &&
+            match_square(move_buffer[m].to, best_move.to) &&
+            move_buffer[m].promote_to == best_move.promote_to)
+        {
+            move_t t = move_buffer[0];
+            move_buffer[0] = move_buffer[m];
+            move_buffer[m] = t;
+
+            break;
+        }
+    }
+}
+
+static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *return_best) {
+    if (engine.stopping)
+        return VALUE_STOP;
+
+    // Генерируем ходы
+    move_t move_buffer[MOVE_BUFFER_LIMIT];
+    int move_count = generate_moves(pos, move_buffer);
+
+    // Мат/Ничья
+    if (is_mate(pos, move_count)) {
+        return -(VALUE_MATE + depth);
+    }
+    if (is_draw(pos, move_count)) {
+        return -VALUE_DRAW;
     }
 
+    // Лист
     if (depth == 0) {
         return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
     }
 
-    int max_score = INT_MIN;
-    move_t *best_move = NULL;
+    // Ставим взятия первыми
+    reorder_moves_capture(move_buffer, move_count);
+
+    // Проверяем транспозиционную таблицу
+    tt_entry_t entry = tt_read(pos->hash);
+    if (is_entry_valid(&entry, pos, depth, alpha, beta)) {
+        reorder_moves_tt(move_buffer, move_count, entry.best_move);
+
+        if (return_best) *return_best = entry.best_move;
+
+        return entry.score;
+    }
+
+    // Проверяем дочерние узлы
+    int og_alpha = alpha;
+    int max_score = -VALUE_INFINITE;
+    move_t best_move = (move_t){SQUARE_NONE, SQUARE_NONE};
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &move_buffer[i];
 
         position_flags_t old_flags = pos->flags;
         make_move(pos, move);
-
-        int score = -negamax(pos, depth - 1, NULL);
-
+        int score = -negamax(pos, depth - 1, -beta, -alpha, NULL);
         unmake_move(pos, old_flags, move);
-
 
         if (score > max_score) {
             max_score = score;
-            best_move = move;
+            best_move = *move;
         }
+        if (score > alpha) alpha = score;
+        if (alpha >= beta) break;
     }
 
-    if (return_best) *return_best = *best_move;
-    tt_write(pos->hash, max_score, depth, *best_move);
+    // Определяем тип оценки
+    score_type_t score_type;
+    if (max_score >= beta)          score_type = SCORE_LOWER;
+    else if (max_score <= og_alpha) score_type = SCORE_UPPER;
+    else                            score_type = SCORE_EXACT;
+
+    // Возвращаем лучший результат
+    if (return_best) *return_best = best_move;
+    tt_write(pos->hash, max_score, depth, best_move, score_type);
+
     return max_score;
 }
 
 void engine_search() {
     move_t best_move = {SQUARE_NONE, SQUARE_NONE};
-    for (int d = 0; d < engine.depth; ++d) {
+    for (int d = 1; d < engine.depth; ++d) {
         move_t iter_best = {SQUARE_NONE, SQUARE_NONE};
 
-        int value = negamax(&engine.pos, d, &iter_best);
+        int value = negamax(&engine.pos, d, -VALUE_INFINITE, VALUE_INFINITE, &iter_best);
         if (value == VALUE_STOP) break;
 
         best_move = iter_best;
