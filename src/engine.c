@@ -245,7 +245,6 @@ int engine_routine(void *arg) {
     }
 
     return 0;
-    return 0;
 }
 
 void engine_start() {
@@ -257,7 +256,6 @@ void engine_start() {
     engine.depth = ENGINE_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
-    thrd_create(&engine.thread, engine_routine, NULL);
     thrd_create(&engine.thread, engine_routine, NULL);
 }
 
