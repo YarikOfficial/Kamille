@@ -1,6 +1,5 @@
 #include <position.h>
 #include <search.h>
-#include <pthread.h>
 #include <limits.h>
 #include <stdint.h>
 #include <string.h>
@@ -231,7 +230,7 @@ void engine_search() {
     }
 }
 
-void* engine_routine(void *arg) {
+int engine_routine() {
     while (engine.status != ENGINE_INACTIVE) {
         if (engine.status == ENGINE_SEARCHING) {
             engine_search();
@@ -245,7 +244,7 @@ void* engine_routine(void *arg) {
         }
     }
 
-    return NULL;
+    return 0;
 }
 
 void engine_start() {
@@ -257,7 +256,7 @@ void engine_start() {
     engine.depth = ENGINE_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
-    pthread_create(&engine.thread, NULL, engine_routine, NULL);
+    thrd_create(&engine.thread, engine_routine, NULL);
 }
 
 void engine_go() {

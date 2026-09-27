@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include <threads.h>
 
 #define ENGINE_DEFAULT_DEPTH 6
 
@@ -32,7 +33,7 @@ typedef struct tt_entry_s {
 } tt_entry_t;
 
 typedef struct engine_s {
-    pthread_t thread;
+    thrd_t thread;
     pthread_mutex_t mtx;
 
     _Atomic engine_status_t status;
