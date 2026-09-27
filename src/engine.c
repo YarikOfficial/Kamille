@@ -26,13 +26,14 @@ static tt_entry_t tt_read(zhash_t hash) {
 }
 
 static void tt_write(zhash_t hash, int score, int depth, 
-                     move_t best_move, score_type_t score_type) {
+                     move_t best_move, score_type_t score_type, uint32_t half_moves) {
     tt_entry_t entry = {
         .hash = hash,
         .score = score,
         .depth = depth,
         .best_move = best_move,
-        .score_type = score_type
+        .score_type = score_type,
+        .half_moves = half_moves
     };
     tt[hash & TT_MASK] = entry;
 }
@@ -40,6 +41,9 @@ static void tt_write(zhash_t hash, int score, int depth,
 static bool is_entry_valid(tt_entry_t *entry, position_t *pos, int depth, int alpha, int beta) {
     if (entry->hash != position_hash_peek(pos)) return false;
     if (entry->depth < depth) return false;
+    if (pos->flags.half_moves >= 4 &&
+        entry->half_moves != 0 && 
+        entry->half_moves != pos->flags.half_moves) return false;
 
     switch (entry->score_type) {
     case SCORE_LOWER:
@@ -57,12 +61,7 @@ static bool is_mate(position_t *pos, int move_count) {
     return move_count == 0 && is_king_in_check(pos, side_to_move(pos));
 }
 
-static bool is_draw(position_t *pos, int move_count) {
-    // Правило 50 ходов
-    if (pos->flags.half_moves >= 100)
-        return true;
-
-    // Правило трех повторений
+static bool is_3rep(position_t *pos) {
     int pos_repeats = 0;
     zhash_t hash = position_hash_peek(pos);
 
@@ -74,6 +73,18 @@ static bool is_draw(position_t *pos, int move_count) {
             pos_repeats++;
     }
     if (pos_repeats >= 2) return true;
+
+    return false;
+}
+
+static bool is_draw(position_t *pos, int move_count) {
+    // Правило 50 ходов
+    if (pos->flags.half_moves >= 100)
+        return true;
+
+    // Правило трех повторений
+    if (is_3rep(pos)) 
+        return true;
 
     // Пат
     if (move_count == 0 && !is_king_in_check(pos, side_to_move(pos)))
@@ -164,17 +175,19 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
         return quiescence(pos, -beta, -alpha);
     }
 
-    // Ставим взятия первыми
-    reorder_moves_capture(move_buffer, move_count);
-
     // Проверяем транспозиционную таблицу
     tt_entry_t entry = tt_read(position_hash_peek(pos));
     if (is_entry_valid(&entry, pos, depth, alpha, beta)) {
-        reorder_moves_tt(move_buffer, move_count, entry.best_move);
-
         if (return_best) *return_best = entry.best_move;
-
         return entry.score;
+    }
+
+    // Ставим взятия первыми
+    reorder_moves_capture(move_buffer, move_count);
+
+    // Ставим лучший из таблицы первым
+    if (entry.hash == position_hash_peek(pos)) {
+        reorder_moves_tt(move_buffer, move_count, entry.best_move);
     }
 
     // Проверяем дочерние узлы
@@ -205,7 +218,7 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
 
     // Возвращаем лучший результат
     if (return_best) *return_best = best_move;
-    tt_write(position_hash_peek(pos), max_score, depth, best_move, score_type);
+    tt_write(position_hash_peek(pos), max_score, depth, best_move, score_type, pos->flags.half_moves);
 
     return max_score;
 }

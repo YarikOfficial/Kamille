@@ -26,6 +26,7 @@ typedef enum SCORE_TYPE : uint8_t {
 
 typedef struct tt_entry_s {
     uint64_t hash;
+    uint32_t half_moves;
     uint32_t depth;
     move_t best_move;
     int score;

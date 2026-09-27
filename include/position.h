@@ -68,9 +68,9 @@ typedef struct square_s {
 } square_t;
 
 typedef struct position_flags_s{
-    int8_t side_to_move; // -1 or +1 
-    uint64_t half_moves;
+    uint32_t half_moves;
     square_t en_passant_target;
+    int8_t side_to_move; // -1 or +1 
     bool can_white_qs_castle : 1;
     bool can_white_ks_castle : 1;
     bool can_black_qs_castle : 1;
