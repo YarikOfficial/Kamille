@@ -46,7 +46,7 @@ void zobrist_generate_keys() {
     }
 }
 
-void zobrist_compute(position_t *pos) {
+zhash_t zobrist_compute(position_t *pos) {
     zhash_t hash = 0;
 
     // Фигуры
@@ -73,13 +73,13 @@ void zobrist_compute(position_t *pos) {
     if (!match_square(ep, SQUARE_NONE))
         hash ^= zobrist_en_passant[ep.file];
 
-    pos->hash = hash;
+    return hash;
 }
 
 void zobrist_update(position_t *pos, move_t *move) {
-    pos->hash ^= zobrist_keys[move->to.rank][move->to.file][color(move->capture)][type(move->capture)];
-    pos->hash ^= zobrist_keys[move->to.rank][move->to.file][color(move->piece)][type(move->piece)];
-    pos->hash ^= zobrist_keys[move->from.rank][move->from.file][color(move->piece)][type(move->piece)];
+    // pos->hash ^= zobrist_keys[move->to.rank][move->to.file][color(move->capture)][type(move->capture)];
+    // pos->hash ^= zobrist_keys[move->to.rank][move->to.file][color(move->piece)][type(move->piece)];
+    // pos->hash ^= zobrist_keys[move->from.rank][move->from.file][color(move->piece)][type(move->piece)];
     // move->castle;
     // move->promote_to;
     // move->en_passant;

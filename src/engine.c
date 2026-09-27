@@ -2,6 +2,7 @@
 #include <search.h>
 #include <pthread.h>
 #include <limits.h>
+#include <stdint.h>
 
 #include "engine.h"
 
@@ -33,7 +34,7 @@ static void tt_write(zhash_t hash, int score, int depth,
 }
 
 static bool is_entry_valid(tt_entry_t *entry, position_t *pos, int depth, int alpha, int beta) {
-    if (entry->hash != pos->hash) return false;
+    if (entry->hash != position_hash_peek(pos)) return false;
     if (entry->depth < depth) return false;
 
     switch (entry->score_type) {
@@ -57,7 +58,18 @@ static bool is_draw(position_t *pos, int move_count) {
     if (pos->flags.half_moves >= 100)
         return true;
 
-    // TODO: Правило трех повторений
+    // Правило трех повторений
+    int pos_repeats = 0;
+    zhash_t hash = position_hash_peek(pos);
+
+    for (int h = 2; h <= pos->flags.half_moves; h += 2) {
+        int idx = pos->hash_history_count - 1 - h;
+        if (idx < 0) break;
+
+        if (pos->hash_history[idx] == hash)
+            pos_repeats++;
+    }
+    if (pos_repeats >= 2) return true;
 
     // Пат
     if (move_count == 0 && !is_king_in_check(pos, side_to_move(pos)))
@@ -107,10 +119,11 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
     move_t move_buffer[MOVE_BUFFER_LIMIT];
     int move_count = generate_moves(pos, move_buffer);
 
-    // Мат/Ничья
+    // Мат
     if (is_mate(pos, move_count)) {
         return -(VALUE_MATE + depth);
     }
+    // Ничья
     if (is_draw(pos, move_count)) {
         return -VALUE_DRAW;
     }
@@ -124,7 +137,7 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
     reorder_moves_capture(move_buffer, move_count);
 
     // Проверяем транспозиционную таблицу
-    tt_entry_t entry = tt_read(pos->hash);
+    tt_entry_t entry = tt_read(position_hash_peek(pos));
     if (is_entry_valid(&entry, pos, depth, alpha, beta)) {
         reorder_moves_tt(move_buffer, move_count, entry.best_move);
 
@@ -161,7 +174,7 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
 
     // Возвращаем лучший результат
     if (return_best) *return_best = best_move;
-    tt_write(pos->hash, max_score, depth, best_move, score_type);
+    tt_write(position_hash_peek(pos), max_score, depth, best_move, score_type);
 
     return max_score;
 }

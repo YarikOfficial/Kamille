@@ -1,8 +1,8 @@
-#include "position.h"
 #include <string.h>
 #include <ctype.h>
 
 #include "evaluate.h"
+#include "position.h"
 #include "zobrist.h"
 
 token_t reader = {0};
@@ -142,6 +142,7 @@ void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
     memset(pos->board, PIECE_NONE, BOARD_RANK_COUNT * BOARD_FILE_COUNT);
+    pos->hash_history_count = 0;
 
     fen_reader_init(fen);
 

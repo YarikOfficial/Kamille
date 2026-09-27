@@ -8,4 +8,4 @@
 typedef uint64_t zhash_t ;
 
 void zobrist_generate_keys();
-void zobrist_compute(position_t *pos);
+zhash_t zobrist_compute(position_t *pos);

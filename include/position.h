@@ -44,6 +44,8 @@
 #define COLOR_COUNT 2
 #define PIECE_COUNT 6
 
+#define GAME_LENGTH_LIMIT 256
+
 typedef enum : int8_t {
     COLOR_BLACK = -1,
     COLOR_NONE = 0,
@@ -78,7 +80,9 @@ typedef struct position_flags_s{
 typedef struct position_s {
     position_flags_t flags;
     int8_t board[BOARD_RANK_COUNT][BOARD_FILE_COUNT];
-    uint64_t hash;
+
+    uint64_t hash_history[GAME_LENGTH_LIMIT];
+    int hash_history_count;
 } position_t;
 
 typedef struct {
@@ -99,6 +103,18 @@ piece_t char_to_piece(char c);
 square_t find_king(position_t *pos, color_t side);
 
 bool is_square_attacked(position_t *pos, square_t square, color_t by_side);
+
+static inline uint64_t position_hash_peek(position_t *pos) {
+    return pos->hash_history[pos->hash_history_count - 1];
+}
+
+static inline void position_hash_push(position_t *pos, uint64_t hash) {
+    pos->hash_history[pos->hash_history_count++] = hash;
+}
+
+static inline uint64_t position_hash_pop(position_t *pos) {
+    return pos->hash_history[--pos->hash_history_count];
+}
 
 static inline piece_t type(piece_t piece) {
     return abs(piece);

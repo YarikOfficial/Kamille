@@ -3,7 +3,7 @@
 #include "evaluate.h"
 #include "position.h"
 
-static int material(position_t *pos) {
+static int pieces(position_t *pos) {
     int eval = 0;
     for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank) {
     for (int file = 0; file < BOARD_FILE_COUNT; ++file)
@@ -47,7 +47,7 @@ static int material(position_t *pos) {
 int evaluate(position_t *pos) {
     int eval = 0;
 
-    eval += material(pos);
+    eval += pieces(pos);
 
     return eval;
 }

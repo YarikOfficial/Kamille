@@ -141,7 +141,8 @@ void make_move(position_t *pos, move_t *move)
     pos->flags.side_to_move = -pos->flags.side_to_move;
 
     // Хеш
-    zobrist_compute(pos);
+    zhash_t hash = zobrist_compute(pos);
+    position_hash_push(pos, hash);
 }
 
 static void uncastle(position_t *pos, move_t *move) {
@@ -183,5 +184,5 @@ void unmake_move(position_t *pos, position_flags_t old_flags, move_t *move)
     uncastle(pos, move);
     unen_passant(pos, move);
     pos->flags = old_flags;
-    zobrist_compute(pos);
+    position_hash_pop(pos);
 }
