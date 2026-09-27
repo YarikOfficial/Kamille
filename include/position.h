@@ -41,6 +41,9 @@
 #define FEN_STARTPOS "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 #define FEN_TOKEN_DELIM " "
 
+#define PIECE_SIDE_COUNT 6
+#define COLOR_COUNT 2
+
 typedef enum : int8_t {
     COLOR_BLACK = -1,
     COLOR_NONE = 0,

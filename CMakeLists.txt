@@ -11,6 +11,7 @@ add_executable(Kamille
     src/move_generator.c
     src/position.c
     src/uci.c
+    src/zobrist.c
 )
 
 target_include_directories(Kamille

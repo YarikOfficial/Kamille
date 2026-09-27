@@ -10,7 +10,7 @@
 #include "evaluate.h"
 #include "position.h"
 
-engine_t engine;
+static engine_t engine;
 
 static int negamax(position_t *pos, int depth, move_t *return_best) {
     if (engine.stopping)
@@ -85,6 +85,10 @@ void* engine_routine(void *arg) {
 
             engine.status = ENGINE_WAITING;
             engine.stopping = false;
+        }
+        else {
+            struct timespec ts = {0, 1000000};
+            nanosleep(&ts, NULL);
         }
     }
 
