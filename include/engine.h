@@ -9,7 +9,7 @@
 #include <stdarg.h>
 
 #define ENGINE_DEFAULT_DEPTH 10
-#define ENGINE_CHECK_TIME_NODES 2028
+#define ENGINE_CHECK_TIME_NODES 2048
 #define ENGINE_TIME_SOFT_LIM 0.5f 
 
 #define TT_SIZE (1 << 20)
@@ -46,6 +46,7 @@ typedef struct engine_s {
     _Atomic bool stopping;
 
     uint32_t depth;
+    uint32_t cur_depth;
     uint64_t nodes;
 
     position_t pos;

@@ -140,8 +140,9 @@ static int quiescence(position_t *pos, int alpha, int beta) {
     if (engine.stopping) return VALUE_STOP;
 
     // Достаточно ли времени?
-    if (engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
-                        && !has_enough_time(pos)) {
+    if (engine.cur_depth > 1
+            && engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
+            && !has_enough_time(pos)) {
         engine.stopping = true;
         return VALUE_STOP;
     }
@@ -180,8 +181,9 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
     if (engine.stopping) return VALUE_STOP;
 
     // Достаточно ли времени?
-    if (engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
-                        && !has_enough_time(pos)) {
+    if (engine.cur_depth > 1
+            && engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
+            && !has_enough_time(pos)) {
         engine.stopping = true;
         return VALUE_STOP;
     }
@@ -283,18 +285,18 @@ void engine_search() {
     calc_time_budget();
 
     move_t best_move = {SQUARE_NONE, SQUARE_NONE};
-    for (int d = 1; d <= engine.depth; ++d) {
+    for (engine.cur_depth = 1; engine.cur_depth <= engine.depth; ++engine.cur_depth) {
         engine.nodes = 0;
         // Ищем
         move_t iter_best = {SQUARE_NONE, SQUARE_NONE};
-        int value = negamax(&engine.pos, d, -VALUE_INFINITE, VALUE_INFINITE, &iter_best);
+        int value = negamax(&engine.pos, engine.cur_depth, -VALUE_INFINITE, VALUE_INFINITE, &iter_best);
         if (value == VALUE_STOP) break;
         best_move = iter_best;
 
         // Лог глубины
         uint64_t spent = get_time_ms() - engine.start_time;
         engine_log("depth %-2d score %-4d nodes %-7llu time %-5llu ms", 
-                            d, value, engine.nodes, spent);
+                            engine.cur_depth, value, engine.nodes, spent);
 
         // Мягкий лимит по времени
         if (engine.time_budget != 0 && spent > engine.time_budget * ENGINE_TIME_SOFT_LIM)
@@ -335,6 +337,9 @@ void engine_start() {
     engine.status = ENGINE_WAITING;
     engine.depth = ENGINE_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
+
+    engine.pos.hash_history_count = 0;
+    position_hash_push(&engine.pos, zobrist_compute(&engine.pos));
 
     thrd_create(&engine.thread, engine_routine, NULL);
 }

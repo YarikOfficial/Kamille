@@ -44,13 +44,13 @@ static void update_castle_rights(position_t *pos, move_t *move) {
 
     // Отменяем право рокировки, если ладью съели
     if (match_piece(move->capture, PIECE_ROOK)) {
-        if (match_square(move->to, WHITE_KS_ROOK_CASTLE))
+        if (match_square(move->to, WHITE_KS_ROOK))
             pos->flags.can_white_ks_castle = false;
-        else if (match_square(move->to, WHITE_QS_ROOK_CASTLE))
+        else if (match_square(move->to, WHITE_QS_ROOK))
             pos->flags.can_white_qs_castle = false;
-        else if (match_square(move->to, BLACK_KS_ROOK_CASTLE))
+        else if (match_square(move->to, BLACK_KS_ROOK))
             pos->flags.can_black_ks_castle = false;
-        else if (match_square(move->to, BLACK_QS_ROOK_CASTLE))
+        else if (match_square(move->to, BLACK_QS_ROOK))
             pos->flags.can_black_qs_castle = false;
     }
 }
@@ -120,6 +120,9 @@ static void ply_count(position_t *pos, move_t *move)
 
 void make_move(position_t *pos, move_t *move)
 {
+    // Хеш
+    zobrist_update(pos, move);
+
     // Передвинуть фигуру
     move_piece(pos, move->from, move->to, move->piece);
 
@@ -140,9 +143,27 @@ void make_move(position_t *pos, move_t *move)
     // Чередование игрока
     pos->flags.side_to_move = -pos->flags.side_to_move;
 
-    // Хеш
-    zhash_t hash = zobrist_compute(pos);
-    position_hash_push(pos, hash);
+    // zhash_t incremental = position_hash_peek(pos);
+    // zhash_t computed = zobrist_compute(pos);
+
+    // if (incremental != computed) {
+    //     fprintf(stderr, "ZOBRIST HASH MISS\n");
+    //     fprintf(stderr, "Incremental: %llu\n",
+    //             (unsigned long long)incremental);
+    //     fprintf(stderr, "Computed:    %llu\n",
+    //             (unsigned long long)computed);
+
+    //     fprintf(stderr, "Move: %d,%d -> %d,%d\n",
+    //             move->from.rank, move->from.file,
+    //             move->to.rank, move->to.file);
+
+    //     fprintf(stderr, "Piece: %d Capture: %d Promote: %d\n",
+    //             move->piece, move->capture, move->promote_to);
+
+    //     fprintf(stderr, "Castle: %d EP: %d\n",
+    //             move->castle, move->en_passant);
+    //     exit(1);
+    // }
 }
 
 static void uncastle(position_t *pos, move_t *move) {

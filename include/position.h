@@ -18,9 +18,6 @@
 #define BLACK_KS_ROOK_CASTLE (square_t){.rank = 7, .file = 5}
 #define BLACK_QS_ROOK_CASTLE (square_t){.rank = 7, .file = 3}
 
-#define WHITE_KING (square_t){.rank = 0, .file = 0}
-#define BLACK_KING (square_t){.rank = 7, .file = 7}
-
 #define WHITE_KS_ROOK (square_t){.rank = 0, .file = 7}
 #define WHITE_QS_ROOK (square_t){.rank = 0, .file = 0}
 #define BLACK_KS_ROOK (square_t){.rank = 7, .file = 7}
@@ -42,7 +39,7 @@
 #define FEN_TOKEN_DELIM " "
 
 #define COLOR_COUNT 2
-#define PIECE_COUNT 6
+#define PIECE_COUNT 7
 
 #define GAME_LENGTH_LIMIT 256
 
