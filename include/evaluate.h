@@ -12,7 +12,9 @@
 #define VALUE_MATE 100000
 #define VALUE_DRAW 0
 #define VALUE_INFINITE 1000000
-#define VALUE_STOP VALUE_INFINITE + 1
+#define VALUE_STOP (VALUE_INFINITE + 1)
+
+#define MAX_PHASE (2 * (2 * VALUE_KNIGHT + 2 * VALUE_BISHOP + 2 * VALUE_ROOK + VALUE_QUEEN))
 
 static const int pawn_pst[BOARD_RANK_COUNT][BOARD_FILE_COUNT] = {
     {  0,   0,   0,   0,   0,   0,   0,   0},

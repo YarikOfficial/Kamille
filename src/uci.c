@@ -132,8 +132,34 @@ void uci_position() {
     *engine_get_position() = pos;
 }
 
+int tok_to_num()
+{
+    char *tok = strtok(NULL, UCI_INPUT_DELIM);    
+    if (tok == NULL) uci_parse_error("Expected number after 'wtime'");
+    return atoll(tok);;
+}
+
 void uci_go() {
-    engine_go();
+    char *opt = NULL;
+
+    uint64_t wtime = 0, btime = 0;
+    uint64_t winc  =  0, binc  =  0;
+    uint64_t movestogo = 0;
+    while ((opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL)
+    {
+        if (strcmp(opt, "wtime") == 0)
+            wtime = tok_to_num();
+        else if (strcmp(opt, "btime") == 0)
+            btime = tok_to_num();
+        else if (strcmp(opt, "winc") == 0)
+            winc = tok_to_num();
+        else if (strcmp(opt, "binc") == 0)
+            binc = tok_to_num();
+        else if (strcmp(opt, "movestogo") == 0)
+            movestogo = tok_to_num();
+    }
+
+    engine_go(wtime, winc, btime, binc, movestogo);
 }
 
 void uci_stop() {

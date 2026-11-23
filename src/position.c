@@ -118,7 +118,7 @@ void position_print_board(position_t *pos) {
 
 void position_print_flags(position_t *pos) {
     printf("Side to move: %c\n", pos->flags.side_to_move == COLOR_WHITE ? 'w' : 'b');
-    printf("Half moves: %lu\n", pos->flags.half_moves);
+    printf("Half moves: %u\n", pos->flags.half_moves);
     int ep_rank = pos->flags.en_passant_target.rank;
     int ep_file = pos->flags.en_passant_target.file;
     if (ep_rank != -1 && ep_file != -1)

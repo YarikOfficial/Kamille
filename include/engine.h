@@ -6,11 +6,16 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <threads.h>
+#include <stdarg.h>
 
-#define ENGINE_DEFAULT_DEPTH 6
+#define ENGINE_DEFAULT_DEPTH 10
+#define ENGINE_CHECK_TIME_NODES 2028
+#define ENGINE_TIME_SOFT_LIM 0.5f 
 
 #define TT_SIZE (1 << 20)
 #define TT_MASK (TT_SIZE - 1)
+
+#define ENGINE_LOGS
 
 typedef enum ENGINE_STATUS : uint8_t { 
     ENGINE_INACTIVE, 
@@ -41,14 +46,22 @@ typedef struct engine_s {
     _Atomic bool stopping;
 
     uint32_t depth;
+    uint64_t nodes;
 
     position_t pos;
+
+    uint64_t wtime, winc;
+    uint64_t btime, binc;
+    uint64_t movestogo;
+
+    uint64_t start_time;
+    uint64_t time_budget;
 } engine_t;
 
 void tt_reset();
 
 void engine_start();
-void engine_go();
+void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uint64_t movestogo);
 void engine_stop();
 
 bool engine_is_ready();
@@ -56,4 +69,23 @@ position_t* engine_get_position();
 
 static inline void engine_error(const char *msg) {
     fprintf(stderr, "Engine error: %s\n", msg);
+}
+
+static inline void engine_log(const char *format, ...) {
+    #ifdef ENGINE_LOGS
+    va_list va;
+    va_start(va, format);
+    fprintf(stdout, "Engine log: ");
+    vfprintf(stdout, format, va);
+    fprintf(stdout, "\n");
+    fflush(stdout);
+    va_end(va);
+    #endif
+}
+
+static inline uint64_t get_time_ms()
+{
+    struct timespec tc;
+    timespec_get(&tc, TIME_UTC);
+    return (uint64_t)tc.tv_sec * 1000ULL + (uint64_t)tc.tv_nsec / 1000000ULL;
 }

@@ -495,7 +495,7 @@ bool is_move_legal(position_t *pos, move_t *move)
     return legal;
 }
 
-int generate_moves(position_t *pos, move_t *moves)
+int generate_all(position_t *pos, move_t *moves)
 {
     int move_count = 0;
     // Перебираем все фигуры
@@ -529,14 +529,10 @@ int generate_moves(position_t *pos, move_t *moves)
                 move_t promote_bishop = generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP * color(piece));
                 move_t promote_knight = generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT * color(piece));
 
-                if (is_move_legal(pos, &promote_queen))
-                    moves[move_count++] = promote_queen;
-                if (is_move_legal(pos, &promote_rook))
-                    moves[move_count++] = promote_rook;
-                if (is_move_legal(pos, &promote_bishop))
-                    moves[move_count++] = promote_bishop;
-                if (is_move_legal(pos, &promote_knight))
-                    moves[move_count++] = promote_knight;
+                moves[move_count++] = promote_queen;
+                moves[move_count++] = promote_rook;
+                moves[move_count++] = promote_bishop;
+                moves[move_count++] = promote_knight;
             }
             else {
                 move_t move = generate_move(pos, 
@@ -546,72 +542,57 @@ int generate_moves(position_t *pos, move_t *moves)
                     capture,
                     PIECE_NONE
                 );
-                if (is_move_legal(pos, &move))
-                    moves[move_count++] = move;
+                moves[move_count++] = move;
             }
         }
     }}
     
     return move_count;
 }
+int generate_legal(position_t *pos, move_t *moves) {
+    move_t all[MOVE_BUFFER_LIMIT];
+    int n = generate_all(pos, all);
+
+    int move_count = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        move_t *move = &all[i];
+
+        if (is_move_legal(pos, move))
+            moves[move_count++] = *move;
+    }
+    
+    return move_count;
+}
 
 int generate_volatile(position_t *pos, move_t *moves) {
+    move_t all[MOVE_BUFFER_LIMIT];
+    int n = generate_all(pos, all);
+
     int move_count = 0;
-    // Перебираем все фигуры
-    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank) {
-    for (int file = 0; file < BOARD_FILE_COUNT; ++file)
+    for (int i = 0; i < n; ++i)
     {
-        square_t square = {.rank = rank, .file = file};
-        piece_t piece = get_piece(pos, square);
+        move_t *move = &all[i];
 
-        // Пропускаем пустые клетки
-        if (match_piece(piece, PIECE_NONE)) continue;
-        // Оставляем только фигуры подходящего цвета
-        if (is_white_move(pos) && (color(piece) == COLOR_BLACK)) continue;
-        if (!is_white_move(pos) && (color(piece) == COLOR_WHITE)) continue;
+        bool noisy = !match_piece(move->capture, PIECE_NONE)
+                  || move->en_passant
+                  || !match_piece(move->promote_to, PIECE_NONE);
 
-        // Получаем возможные ходы
-        square_t targets[BOARD_FILE_COUNT * BOARD_RANK_COUNT];
-        int target_count = get_targets(pos, square, piece, targets);
+        // Если тихий ход
+        if (!noisy) {
+            position_flags_t old_flags = pos->flags;
+            make_move(pos, move);
+            bool gives_check = is_king_in_check(pos, side_to_move(pos));
+            unmake_move(pos, old_flags, move);
 
-        // Фильтруем ходы
-        for (int i = 0; i < target_count; ++i) {
-            // Отменяем взятие своих фигур
-            piece_t capture = get_piece(pos, targets[i]);
-            if (color(piece) == color(capture)) continue;
-
-            if (is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN ||
-                !is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN) 
-            {
-                move_t promote_queen = generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN * color(piece));
-                move_t promote_rook = generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK * color(piece));
-                move_t promote_bishop = generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP * color(piece));
-                move_t promote_knight = generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT * color(piece));
-
-                if (is_move_legal(pos, &promote_queen))
-                    moves[move_count++] = promote_queen;
-                if (is_move_legal(pos, &promote_rook))
-                    moves[move_count++] = promote_rook;
-                if (is_move_legal(pos, &promote_bishop))
-                    moves[move_count++] = promote_bishop;
-                if (is_move_legal(pos, &promote_knight))
-                    moves[move_count++] = promote_knight;
-            }
-            else {
-                move_t move = generate_move(pos, 
-                    square, 
-                    targets[i], 
-                    piece, 
-                    capture,
-                    PIECE_NONE
-                );
-                if (match_piece(capture, PIECE_NONE) && !move.en_passant) continue;
-                if (is_move_legal(pos, &move))
-                    moves[move_count++] = move;
-            }
+            // И без шаха, то пропускаем
+            if (!gives_check) continue;
         }
-    }}
-    
+
+        if (is_move_legal(pos, move))
+            moves[move_count++] = *move;
+    }
+
     return move_count;
 }
 

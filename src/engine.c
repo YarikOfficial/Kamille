@@ -19,6 +19,7 @@ static tt_entry_t tt[TT_SIZE];
 
 void tt_reset() {
     memset(tt, 0, sizeof(tt));
+    engine_log("transposition table reset");
 }
 
 static tt_entry_t tt_read(zhash_t hash) {
@@ -126,8 +127,26 @@ static void reorder_moves_tt(move_t move_buffer[], int move_count, move_t best_m
     }
 }
 
+bool has_enough_time(position_t *pos) {
+    if (engine.time_budget == 0) return true;
+
+    uint64_t cur_time = get_time_ms();
+    uint64_t time_spent = cur_time - engine.start_time;
+
+    return time_spent < engine.time_budget;
+}
+
 static int quiescence(position_t *pos, int alpha, int beta) {
     if (engine.stopping) return VALUE_STOP;
+
+    // Достаточно ли времени?
+    if (engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
+                        && !has_enough_time(pos)) {
+        engine.stopping = true;
+        return VALUE_STOP;
+    }
+
+    engine.nodes++;
 
     // Эта позиция
     int best_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
@@ -147,6 +166,8 @@ static int quiescence(position_t *pos, int alpha, int beta) {
         int score = -quiescence(pos, -beta, -alpha);
         unmake_move(pos, old_flags, move);
 
+        if (engine.stopping) return VALUE_STOP;
+
         if (score > best_score) best_score = score;
         if (score > alpha) alpha = score;
         if (alpha >= beta) break;
@@ -158,9 +179,18 @@ static int quiescence(position_t *pos, int alpha, int beta) {
 static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *return_best) {
     if (engine.stopping) return VALUE_STOP;
 
+    // Достаточно ли времени?
+    if (engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
+                        && !has_enough_time(pos)) {
+        engine.stopping = true;
+        return VALUE_STOP;
+    }
+
+    engine.nodes++;
+    
     // Генерируем ходы
     move_t move_buffer[MOVE_BUFFER_LIMIT];
-    int move_count = generate_moves(pos, move_buffer);
+    int move_count = generate_legal(pos, move_buffer);
 
     // Мат
     if (is_mate(pos, move_count)) {
@@ -172,7 +202,7 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
     }
     // Лист
     if (depth == 0) {
-        return quiescence(pos, -beta, -alpha);
+        return quiescence(pos, alpha, beta);
     }
 
     // Проверяем транспозиционную таблицу
@@ -202,6 +232,8 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
         int score = -negamax(pos, depth - 1, -beta, -alpha, NULL);
         unmake_move(pos, old_flags, move);
 
+        if (engine.stopping) return VALUE_STOP;
+
         if (score > max_score) {
             max_score = score;
             best_move = *move;
@@ -223,15 +255,50 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
     return max_score;
 }
 
-void engine_search() {
-    move_t best_move = {SQUARE_NONE, SQUARE_NONE};
-    for (int d = 1; d < engine.depth; ++d) {
-        move_t iter_best = {SQUARE_NONE, SQUARE_NONE};
+void calc_time_budget()
+{
+    bool white = is_white_move(&engine.pos);
 
+    uint64_t time_limit = white ? engine.wtime : engine.btime;
+    if (time_limit == 0) { engine.time_budget = 0; return; }
+    uint64_t time_inc = white ? engine.winc : engine.binc;
+
+    uint64_t moves_left = engine.movestogo != 0 ? engine.movestogo : 30;
+    uint64_t time_budget = time_limit / moves_left;
+    if (time_limit <= 1000)       time_budget += time_limit / 10;
+    else if (time_limit <= 3000)  time_budget += time_limit / 20;
+    else if (time_limit <= 10000) time_budget += time_limit / 30;
+    time_budget += (time_inc * 3/4);
+    
+    uint64_t cap = time_limit / 2;
+    if (time_budget > cap)  time_budget = cap;
+    if (time_budget < 10)   time_budget = 10;
+
+    engine.time_budget = time_budget;
+    engine_log("time budget %llu", time_budget);
+}
+
+void engine_search() {
+    engine.start_time = get_time_ms();
+    calc_time_budget();
+
+    move_t best_move = {SQUARE_NONE, SQUARE_NONE};
+    for (int d = 1; d <= engine.depth; ++d) {
+        engine.nodes = 0;
+        // Ищем
+        move_t iter_best = {SQUARE_NONE, SQUARE_NONE};
         int value = negamax(&engine.pos, d, -VALUE_INFINITE, VALUE_INFINITE, &iter_best);
         if (value == VALUE_STOP) break;
-
         best_move = iter_best;
+
+        // Лог глубины
+        uint64_t spent = get_time_ms() - engine.start_time;
+        engine_log("depth %-2d score %-4d nodes %-7llu time %-5llu ms", 
+                            d, value, engine.nodes, spent);
+
+        // Мягкий лимит по времени
+        if (engine.time_budget != 0 && spent > engine.time_budget * ENGINE_TIME_SOFT_LIM)
+            break;
     }
 
     if (match_square(best_move.to, SQUARE_NONE)) {
@@ -272,8 +339,14 @@ void engine_start() {
     thrd_create(&engine.thread, engine_routine, NULL);
 }
 
-void engine_go() {
+void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uint64_t movestogo) {
     if (engine.status != ENGINE_WAITING) return;
+
+    engine.wtime = wtime;
+    engine.winc = winc;
+    engine.btime = btime;
+    engine.binc = binc;
+    engine.movestogo = movestogo;
 
     engine.stopping = false;
     engine.status = ENGINE_SEARCHING;
