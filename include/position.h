@@ -126,6 +126,14 @@ static inline color_t color(piece_t piece) {
     return type(piece) == PIECE_NONE ? COLOR_NONE : piece > 0 ? COLOR_WHITE : COLOR_BLACK;
 }
 
+static inline color_t is_white(piece_t piece) {
+    return color(piece) == COLOR_WHITE;
+}
+
+static inline bool match_color(piece_t a, piece_t b) {
+    return color(a) == color(b);
+}
+
 static inline piece_t get_piece(position_t *pos, square_t square) {
     return pos->board[square.rank][square.file];
 }

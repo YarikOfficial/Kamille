@@ -24,7 +24,7 @@ zhash_t splitmix_rand() {
 }
 
 static int color_index(piece_t piece) {
-    return color(piece) == COLOR_WHITE ? 1 : 0;
+    return is_white(piece) ? 1 : 0;
 }
 
 void zobrist_generate_keys() {
@@ -84,7 +84,7 @@ int calc_new_castle(move_t *move, int old_castle){
 
     // king moved
     if (match_piece(move->piece, PIECE_KING)) {
-        if (color(move->piece) == COLOR_WHITE)
+        if (is_white(move->piece))
             new_castle &= ~(8 + 4);
         else
             new_castle &= ~(2 + 1);
@@ -104,7 +104,7 @@ int calc_new_castle(move_t *move, int old_castle){
 
     // rook captured
     if (match_piece(move->capture, PIECE_ROOK)) {
-        if (color(move->capture) == COLOR_WHITE) {
+        if (is_white(move->capture)) {
             if (move->to.rank == WHITE_KS_ROOK.rank &&
                 move->to.file == WHITE_KS_ROOK.file)
                 new_castle &= ~4;

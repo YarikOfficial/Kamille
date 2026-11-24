@@ -145,6 +145,9 @@ bool has_enough_time() {
 static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
     if (engine.stopping) return VALUE_STOP;
 
+    if (ply > ENGINE_QUIESCENCE_DEPTH)
+        return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+
     // Достаточно ли времени?
     if (engine.cur_depth > 1
             && engine.nodes % ENGINE_CHECK_TIME_NODES == 0 

@@ -10,7 +10,7 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
     int counter = 0;
 
     // Белый
-    if (color(piece) == COLOR_WHITE)
+    if (is_white(piece))
     {
         // Обычный
         square_t move = { square.rank + 1, square.file };
@@ -53,7 +53,7 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
         }
     }
     // Черный
-    else if (color(piece) == COLOR_BLACK)
+    else if (!is_white(piece))
     {
         // Обычный
         square_t move = { square.rank - 1, square.file };
@@ -367,8 +367,8 @@ int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* re
         };
         counter++;
     }  
-    if (((color(piece) == COLOR_WHITE && pos->flags.can_white_ks_castle) || 
-        (color(piece) == COLOR_BLACK && pos->flags.can_black_ks_castle)) && 
+    if (((is_white(piece) && pos->flags.can_white_ks_castle) || 
+        (!is_white(piece) && pos->flags.can_black_ks_castle)) && 
         match_piece(pos->board[square.rank][square.file + 1], PIECE_NONE) &&
         match_piece(pos->board[square.rank][square.file + 2], PIECE_NONE) &&
         square.file < BOARD_FILE_COUNT - 3 )
@@ -379,8 +379,8 @@ int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* re
         };
         counter++;
     }
-    if (((color(piece) == COLOR_WHITE && pos->flags.can_white_qs_castle) || 
-        (color(piece) == COLOR_BLACK && pos->flags.can_black_qs_castle)) &&
+    if (((is_white(piece) && pos->flags.can_white_qs_castle) || 
+        (!is_white(piece) && pos->flags.can_black_qs_castle)) &&
         match_piece(pos->board[square.rank][square.file - 1], PIECE_NONE) &&
         match_piece(pos->board[square.rank][square.file - 2], PIECE_NONE) &&
         match_piece(pos->board[square.rank][square.file - 3], PIECE_NONE) &&
@@ -431,28 +431,28 @@ move_t generate_move(position_t *pos, square_t from, square_t to,
     // Это рокировка?
     bool castle = false;
     if (type(piece) == PIECE_KING &&
-        color(piece) == COLOR_WHITE && 
+        is_white(piece) && 
         match_square(to, WHITE_KS_KING_CASTLE) && 
         pos->flags.can_white_ks_castle) 
     {
         castle = true;
     }
     else if (type(piece) == PIECE_KING &&
-            color(piece) == COLOR_WHITE && 
+            is_white(piece) && 
             match_square(to, WHITE_QS_KING_CASTLE) && 
             pos->flags.can_white_qs_castle) 
     {
         castle = true;
     }
     else if (type(piece) == PIECE_KING &&
-            color(piece) == COLOR_BLACK && 
+            !is_white(piece) && 
             match_square(to, BLACK_KS_KING_CASTLE) && 
             pos->flags.can_black_ks_castle) 
     {
         castle = true;
     }
     else if (type(piece) == PIECE_KING &&
-            color(piece) == COLOR_BLACK && 
+            !is_white(piece) && 
             match_square(to, BLACK_QS_KING_CASTLE) && 
             pos->flags.can_black_qs_castle) 
     {
@@ -516,8 +516,8 @@ int generate_all(position_t *pos, move_t *moves)
         // Пропускаем пустые клетки
         if (match_piece(piece, PIECE_NONE)) continue;
         // Оставляем только фигуры подходящего цвета
-        if (is_white_move(pos) && (color(piece) == COLOR_BLACK)) continue;
-        if (!is_white_move(pos) && (color(piece) == COLOR_WHITE)) continue;
+        if (is_white_move(pos) && (!is_white(piece))) continue;
+        if (!is_white_move(pos) && (is_white(piece))) continue;
 
         // Получаем возможные ходы
         square_t targets[BOARD_FILE_COUNT * BOARD_RANK_COUNT];
@@ -532,15 +532,10 @@ int generate_all(position_t *pos, move_t *moves)
             if ((is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN) ||
                 (!is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN)) 
             {
-                move_t promote_queen = generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN * color(piece));
-                move_t promote_rook = generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK * color(piece));
-                move_t promote_bishop = generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP * color(piece));
-                move_t promote_knight = generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT * color(piece));
-
-                moves[move_count++] = promote_queen;
-                moves[move_count++] = promote_rook;
-                moves[move_count++] = promote_bishop;
-                moves[move_count++] = promote_knight;
+                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN * color(piece));
+                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK * color(piece));
+                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP * color(piece));
+                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT * color(piece));
             }
             else {
                 move_t move = generate_move(pos, 
@@ -557,6 +552,7 @@ int generate_all(position_t *pos, move_t *moves)
     
     return move_count;
 }
+
 int generate_legal(position_t *pos, move_t *moves) {
     move_t all[MOVE_BUFFER_LIMIT];
     int n = generate_all(pos, all);

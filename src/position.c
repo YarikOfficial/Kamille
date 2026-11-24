@@ -66,7 +66,7 @@ char piece_to_char(piece_t piece) {
         break;
     }
 
-    if (color(piece) == COLOR_WHITE) 
+    if (is_white(piece)) 
         c = toupper(c);
 
     return c;
