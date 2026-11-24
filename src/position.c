@@ -144,6 +144,9 @@ void position_set_fen(position_t *pos, const char *fen) {
     memset(pos->board, PIECE_NONE, BOARD_RANK_COUNT * BOARD_FILE_COUNT);
     pos->hash_history_count = 0;
 
+    pos->kings[0] = BLACK_KING;
+    pos->kings[1] = WHITE_KING;
+
     fen_reader_init(fen);
 
     int rank = BOARD_RANK_COUNT - 1;
@@ -258,21 +261,8 @@ void position_set_fen(position_t *pos, const char *fen) {
     zobrist_compute(pos);
 }
 
-void position_get_fen(position_t *pos, const char *fen) {
-
-}
-
 square_t find_king(position_t *pos, color_t side) {
-    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank) {
-    for (int file = 0; file < BOARD_FILE_COUNT; ++file)
-    {
-        square_t square = {.rank = rank, .file = file};
-        piece_t piece = get_piece(pos, square);
-
-        if (match_piece(piece, PIECE_KING) && color(piece) == side)
-            return square;
-    }}
-    return SQUARE_NONE;
+    return pos->kings[side == COLOR_WHITE];
 }
 
 static bool is_attacked_by_pawn(position_t *pos, square_t square, color_t by_side)

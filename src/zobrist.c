@@ -150,7 +150,7 @@ void zobrist_update_castle(position_t *pos, move_t *move, zhash_t *hash) {
     *hash ^= zobrist_castling[new_castle]; // add
 }
 
-void zobrist_update_move(position_t *pos, move_t *move, zhash_t *hash) {
+void zobrist_update_move(move_t *move, zhash_t *hash) {
     if (!match_piece(move->capture, PIECE_NONE)) {
         *hash ^= zobrist_keys[move->to.rank][move->to.file]
                             [color_index(move->capture)][type(move->capture)]; // delete
@@ -193,7 +193,7 @@ void zobrist_update(position_t *pos, move_t *move) {
     zhash_t hash = position_hash_peek(pos);
 
     // piece captured
-    zobrist_update_move(pos, move, &hash);
+    zobrist_update_move(move, &hash);
 
     // change side
     hash ^= zobrist_side[is_white_move(pos)];   // delete

@@ -8,6 +8,9 @@
 #define BOARD_FILE_COUNT 8
 #define BOARD_RANK_COUNT 8
 
+#define WHITE_KING (square_t){.rank = 0, .file = 4}
+#define BLACK_KING (square_t){.rank = 7, .file = 4}
+
 #define WHITE_KS_KING_CASTLE (square_t){.rank = 0, .file = 6}
 #define WHITE_QS_KING_CASTLE (square_t){.rank = 0, .file = 2}
 #define BLACK_KS_KING_CASTLE (square_t){.rank = 7, .file = 6}
@@ -80,6 +83,8 @@ typedef struct position_s {
 
     uint64_t hash_history[GAME_LENGTH_LIMIT];
     int hash_history_count;
+
+    square_t kings[COLOR_COUNT];
 } position_t;
 
 typedef struct {

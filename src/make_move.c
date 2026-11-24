@@ -7,12 +7,18 @@
 static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
     set_piece(pos, to, piece);
     set_piece(pos, from, PIECE_NONE);
+
+    if (match_piece(piece, PIECE_KING))
+        pos->kings[color(piece) == COLOR_WHITE] = to;
 }
 
 static void unmove_piece(position_t *pos, square_t from, square_t to, 
                          piece_t piece, piece_t capture) {
     set_piece(pos, to, capture);
     set_piece(pos, from, piece);
+
+    if (match_piece(piece, PIECE_KING))
+        pos->kings[color(piece) == COLOR_WHITE] = from;
 }
 
 static void update_castle_rights(position_t *pos, move_t *move) {

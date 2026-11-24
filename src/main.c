@@ -1,7 +1,7 @@
 #include "engine.h"
 #include "uci.h"
 
-int main() {
+int main(void) {
     engine_start();
 
     uci_repl();

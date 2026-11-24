@@ -41,6 +41,7 @@ void uci_repl() {
 }
 
 void uci_quit() {
+    engine_stop();
     uci_repl_running = false;
 }
 

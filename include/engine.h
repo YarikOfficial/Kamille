@@ -8,7 +8,8 @@
 #include <threads.h>
 #include <stdarg.h>
 
-#define ENGINE_DEFAULT_DEPTH 10
+#define ENGINE_DEFAULT_DEPTH 12
+#define ENGINE_QUIESCENCE_DEPTH 16
 #define ENGINE_CHECK_TIME_NODES 2048
 #define ENGINE_TIME_SOFT_LIM 0.5f 
 
@@ -40,7 +41,6 @@ typedef struct tt_entry_s {
 
 typedef struct engine_s {
     thrd_t thread;
-    pthread_mutex_t mtx;
 
     _Atomic engine_status_t status;
     _Atomic bool stopping;
@@ -68,6 +68,8 @@ void engine_stop();
 bool engine_is_ready();
 position_t* engine_get_position();
 
+void engine_set_depth(uint32_t depth);
+
 static inline void engine_error(const char *msg) {
     fprintf(stderr, "Engine error: %s\n", msg);
 }
@@ -90,3 +92,49 @@ static inline uint64_t get_time_ms()
     timespec_get(&tc, TIME_UTC);
     return (uint64_t)tc.tv_sec * 1000ULL + (uint64_t)tc.tv_nsec / 1000000ULL;
 }
+
+struct log_vars
+{
+    uint64_t time_check, move_gen, mate_draw,
+            quiescence, tt_lookup,
+            reorder, make_unmake, write;
+};
+
+extern struct log_vars lv_tmp;
+extern struct log_vars lv_total;
+
+// TEST TIME LOG
+#ifdef ENGINE_PROFILE
+#include <x86intrin.h>
+
+static inline uint64_t get_ticks(void)
+{
+    return __rdtsc();
+}
+
+static inline uint64_t ticks_to_ms()
+{
+    uint64_t ticks_start = get_ticks();
+    struct timespec tc = {.tv_sec = 0, .tv_nsec = 1000000};
+    nanosleep(&tc, NULL);
+    uint64_t ticks_end = get_ticks();
+    return ticks_end - ticks_start;
+}
+
+static inline void log_time_start(uint64_t *var)
+{
+    *var = get_ticks();
+}
+
+static inline void log_time_end(uint64_t *var, uint64_t *total)
+{
+    *var = get_ticks() - *var;
+    *total += *var;
+}
+
+  #define PROF_START(t) log_time_start(&lv_tmp.t)
+  #define PROF_END(t)   log_time_end(&lv_tmp.t, &lv_total.t)
+#else
+  #define PROF_START(t) ((void)0)
+  #define PROF_END(t) ((void)0)
+#endif

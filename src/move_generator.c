@@ -101,6 +101,8 @@ int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* re
 
 int get_knight_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {
+    (void)pos; (void)piece;
+
     int counter = 0;
     if (square.rank > 0 && square.file > 1) {
         return_targets[counter] = (square_t){
@@ -163,6 +165,8 @@ int get_knight_moves(position_t* pos, square_t square, piece_t piece, square_t* 
 
 int get_bishop_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {
+    (void)piece;
+        
     int counter = 0;
     int rank = square.rank;
     int file = square.file;
@@ -196,6 +200,8 @@ int get_bishop_moves(position_t* pos, square_t square, piece_t piece, square_t* 
 
 int get_rook_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {
+    (void)piece;
+
     int counter = 0;
 
     int rank = square.rank - 1;
@@ -233,6 +239,8 @@ int get_rook_moves(position_t* pos, square_t square, piece_t piece, square_t* re
 
 int get_queen_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {
+    (void)piece;
+
     int counter = 0;
     int rank = square.rank - 1;
     int file = square.file - 1;
@@ -521,8 +529,8 @@ int generate_all(position_t *pos, move_t *moves)
             piece_t capture = get_piece(pos, targets[i]);
             if (color(piece) == color(capture)) continue;
 
-            if (is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN ||
-                !is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN) 
+            if ((is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN) ||
+                (!is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN)) 
             {
                 move_t promote_queen = generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN * color(piece));
                 move_t promote_rook = generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK * color(piece));

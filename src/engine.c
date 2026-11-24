@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <stdint.h>
 #include <string.h>
+#include <threads.h>
 
 #include "engine.h"
 
@@ -11,6 +12,11 @@
 #include "evaluate.h"
 #include "position.h"
 #include "zobrist.h"
+
+#ifdef ENGINE_PROFILE
+struct log_vars lv_tmp;
+struct log_vars lv_total;
+#endif
 
 static engine_t engine;
 
@@ -39,7 +45,7 @@ static void tt_write(zhash_t hash, int score, int depth,
     tt[hash & TT_MASK] = entry;
 }
 
-static bool is_entry_valid(tt_entry_t *entry, position_t *pos, int depth, int alpha, int beta) {
+static bool is_entry_valid(tt_entry_t *entry, position_t *pos, uint32_t depth, int alpha, int beta) {
     if (entry->hash != position_hash_peek(pos)) return false;
     if (entry->depth < depth) return false;
     if (pos->flags.half_moves >= 4 &&
@@ -66,7 +72,7 @@ static bool is_3rep(position_t *pos) {
     int pos_repeats = 0;
     zhash_t hash = position_hash_peek(pos);
 
-    for (int h = 2; h <= pos->flags.half_moves; h += 2) {
+    for (uint32_t h = 2; h <= pos->flags.half_moves; h += 2) {
         int idx = pos->hash_history_count - 1 - h;
         if (idx < 0) break;
 
@@ -127,7 +133,7 @@ static void reorder_moves_tt(move_t move_buffer[], int move_count, move_t best_m
     }
 }
 
-bool has_enough_time(position_t *pos) {
+bool has_enough_time() {
     if (engine.time_budget == 0) return true;
 
     uint64_t cur_time = get_time_ms();
@@ -136,23 +142,24 @@ bool has_enough_time(position_t *pos) {
     return time_spent < engine.time_budget;
 }
 
-static int quiescence(position_t *pos, int alpha, int beta) {
+static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
     if (engine.stopping) return VALUE_STOP;
 
     // Достаточно ли времени?
     if (engine.cur_depth > 1
             && engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
-            && !has_enough_time(pos)) {
+            && !has_enough_time()) {
         engine.stopping = true;
         return VALUE_STOP;
     }
 
+    // Считаем узлы
     engine.nodes++;
 
     // Эта позиция
-    int best_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
-    if (best_score >= beta) return best_score;
-    if (best_score > alpha) alpha = best_score;
+    int max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+    if (max_score >= beta) return max_score;
+    if (max_score > alpha) alpha = max_score;
 
     // Генерируем ходы
     move_t move_buffer[MOVE_BUFFER_LIMIT];
@@ -164,55 +171,78 @@ static int quiescence(position_t *pos, int alpha, int beta) {
 
         position_flags_t old_flags = pos->flags;
         make_move(pos, move);
-        int score = -quiescence(pos, -beta, -alpha);
+        int score = -quiescence(pos, ply + 1, -beta, -alpha);
         unmake_move(pos, old_flags, move);
 
         if (engine.stopping) return VALUE_STOP;
 
-        if (score > best_score) best_score = score;
+        if (score > max_score) max_score = score;
         if (score > alpha) alpha = score;
         if (alpha >= beta) break;
     }
 
-    return best_score;
+    return max_score;
 }
 
-static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *return_best) {
+static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return_best) {
     if (engine.stopping) return VALUE_STOP;
+
+    PROF_START(time_check);
 
     // Достаточно ли времени?
     if (engine.cur_depth > 1
-            && engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
-            && !has_enough_time(pos)) {
+            && engine.nodes % ENGINE_CHECK_TIME_NODES == 0
+            && !has_enough_time()) {
         engine.stopping = true;
         return VALUE_STOP;
     }
 
+    // Считаем узлы
     engine.nodes++;
-    
+
+    PROF_END(time_check);
+    PROF_START(move_gen);
+
     // Генерируем ходы
     move_t move_buffer[MOVE_BUFFER_LIMIT];
     int move_count = generate_legal(pos, move_buffer);
 
+    PROF_END(move_gen);
+    PROF_START(mate_draw);
+
     // Мат
     if (is_mate(pos, move_count)) {
+        PROF_END(mate_draw);
         return -(VALUE_MATE + depth);
     }
     // Ничья
     if (is_draw(pos, move_count)) {
+        PROF_END(mate_draw);
         return -VALUE_DRAW;
     }
+
+    PROF_END(mate_draw);
+
     // Лист
     if (depth == 0) {
-        return quiescence(pos, alpha, beta);
+        PROF_START(quiescence);
+        int q = quiescence(pos, depth, alpha, beta);
+        PROF_END(quiescence);
+        return q;
     }
+
+    PROF_START(tt_lookup);
 
     // Проверяем транспозиционную таблицу
     tt_entry_t entry = tt_read(position_hash_peek(pos));
     if (is_entry_valid(&entry, pos, depth, alpha, beta)) {
+        PROF_END(tt_lookup);
         if (return_best) *return_best = entry.best_move;
         return entry.score;
     }
+
+    PROF_END(tt_lookup);
+    PROF_START(reorder);
 
     // Ставим взятия первыми
     reorder_moves_capture(move_buffer, move_count);
@@ -222,17 +252,25 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
         reorder_moves_tt(move_buffer, move_count, entry.best_move);
     }
 
+    PROF_END(reorder);
+
     // Проверяем дочерние узлы
     int og_alpha = alpha;
     int max_score = -VALUE_INFINITE;
-    move_t best_move = (move_t){SQUARE_NONE, SQUARE_NONE};
+    move_t best_move = MOVE_NONE;
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &move_buffer[i];
 
+        PROF_START(make_unmake);
         position_flags_t old_flags = pos->flags;
         make_move(pos, move);
+        PROF_END(make_unmake);
+
         int score = -negamax(pos, depth - 1, -beta, -alpha, NULL);
+
+        PROF_START(make_unmake);
         unmake_move(pos, old_flags, move);
+        PROF_END(make_unmake);
 
         if (engine.stopping) return VALUE_STOP;
 
@@ -244,6 +282,8 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
         if (alpha >= beta) break;
     }
 
+    PROF_START(write);
+
     // Определяем тип оценки
     score_type_t score_type;
     if (max_score >= beta)          score_type = SCORE_LOWER;
@@ -253,6 +293,8 @@ static int negamax(position_t *pos, int depth, int alpha, int beta, move_t *retu
     // Возвращаем лучший результат
     if (return_best) *return_best = best_move;
     tt_write(position_hash_peek(pos), max_score, depth, best_move, score_type, pos->flags.half_moves);
+
+    PROF_END(write);
 
     return max_score;
 }
@@ -284,11 +326,11 @@ void engine_search() {
     engine.start_time = get_time_ms();
     calc_time_budget();
 
-    move_t best_move = {SQUARE_NONE, SQUARE_NONE};
+    move_t best_move = MOVE_NONE;
     for (engine.cur_depth = 1; engine.cur_depth <= engine.depth; ++engine.cur_depth) {
         engine.nodes = 0;
         // Ищем
-        move_t iter_best = {SQUARE_NONE, SQUARE_NONE};
+        move_t iter_best = MOVE_NONE;
         int value = negamax(&engine.pos, engine.cur_depth, -VALUE_INFINITE, VALUE_INFINITE, &iter_best);
         if (value == VALUE_STOP) break;
         best_move = iter_best;
@@ -313,6 +355,10 @@ void engine_search() {
 }
 
 int engine_routine(void *arg) {
+    (void)arg;
+
+    engine.status = ENGINE_WAITING;
+
     while (engine.status != ENGINE_INACTIVE) {
         if (engine.status == ENGINE_SEARCHING) {
             engine_search();
@@ -332,16 +378,24 @@ int engine_routine(void *arg) {
 void engine_start() {
     if (engine.status != ENGINE_INACTIVE) return;
 
+    // Генерируем хеш ключи для фигур
     zobrist_generate_keys();
 
-    engine.status = ENGINE_WAITING;
+    // Устанавливаем дефолтную позицию
     engine.depth = ENGINE_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
+    // Генерируем хеш для позиции
     engine.pos.hash_history_count = 0;
     position_hash_push(&engine.pos, zobrist_compute(&engine.pos));
 
-    thrd_create(&engine.thread, engine_routine, NULL);
+    // Создаем поток
+    if (thrd_create(&engine.thread, engine_routine, NULL) != thrd_success)
+        engine_error("failed to start a thread");
+
+    // Ждем начала потока
+    while (engine.status != ENGINE_WAITING)
+        thrd_yield();    
 }
 
 void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uint64_t movestogo) {
@@ -369,4 +423,8 @@ bool engine_is_ready() {
 
 position_t* engine_get_position() {
     return &engine.pos;
+}
+
+void engine_set_depth(uint32_t depth) {
+    engine.depth = depth;
 }
