@@ -97,37 +97,47 @@ static bool is_draw(position_t *pos, int move_count) {
     return false;
 }
 
-static void reorder_moves_capture(move_t move_buffer[], int move_count) {
-    int capture_count = 0;
-    if (is_move_capture(&move_buffer[0])) capture_count++;
+// CAN ONLY IN MOVE ORDER
+static inline bool is_same_move(move_t *a, move_t *b) {
+    return match_square(a->from, b->from) &&
+           match_square(a->to, b->to)     &&
+           a->promote_to == b->promote_to;
+}
 
-    for (int m = 1; m < move_count; ++m) {
-        move_t *move = &move_buffer[m];
-        if (is_move_capture(move)) {
-            move_t t = move_buffer[capture_count];
-            move_buffer[capture_count] = move_buffer[m];
-            move_buffer[m] = t;
+static void move_order(move_t moves[], uint32_t priority[], int move_count, move_t *tt_best) {
+    memset(priority, 0, move_count * sizeof(uint32_t));
 
-            capture_count++;
-        }
+    for (int m = 0; m < move_count; ++m) {
+        move_t *move = &moves[m];
+
+        // Hash Move
+        if (is_same_move(move, tt_best)) priority[m] += PRIORITY_TT_BEST;
+        // Captures
+        if (is_move_capture(move))       priority[m] += PRIORITY_CAPTURE;
+        // Promotions
+        if (match_piece(move->promote_to, PIECE_QUEEN)) priority[m] += PRIORITY_PROMOTE_Q;
+        if (match_piece(move->promote_to, PIECE_KNIGHT)) priority[m] += PRIORITY_PROMOTE_N;
     }
 }
 
-static void reorder_moves_tt(move_t move_buffer[], int move_count, move_t best_move) {
-    if (match_square(best_move.from, SQUARE_NONE)) return;
+static int find_priority_move(uint32_t priority[], int from, int move_count) {
+    int best = 0;
+    for (int i = from; i < move_count; ++i)
+        if (priority[i] > priority[best])
+            best = i;
+    return best;
+}
 
-    for (int m = 1; m < move_count; ++m) {
-        if (match_square(move_buffer[m].from, best_move.from) &&
-            match_square(move_buffer[m].to, best_move.to) &&
-            move_buffer[m].promote_to == best_move.promote_to)
-        {
-            move_t t = move_buffer[0];
-            move_buffer[0] = move_buffer[m];
-            move_buffer[m] = t;
+static inline void swap_moves(move_t *a, move_t *b) {
+    move_t t = *a;
+    *a = *b;
+    *b = t;
+}
 
-            break;
-        }
-    }
+static inline void swap_prio(uint32_t *a, uint32_t *b) {
+    uint32_t t = *a;
+    *a = *b;
+    *b = t;
 }
 
 bool has_enough_time() {
@@ -162,12 +172,12 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
     if (max_score > alpha) alpha = max_score;
 
     // Генерируем ходы
-    move_t move_buffer[MOVE_BUFFER_LIMIT];
-    int move_count = generate_volatile(pos, move_buffer);
+    move_t moves[MOVE_BUFFER_LIMIT];
+    int move_count = generate_volatile(pos, moves);
 
     // Проверяем дочерние узлы
     for (int i = 0; i < move_count; ++i) {
-        move_t *move = &move_buffer[i];
+        move_t *move = &moves[i];
 
         position_flags_t old_flags = pos->flags;
         make_move(pos, move);
@@ -184,8 +194,17 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
     return max_score;
 }
 
+static void update_pv(int ply, move_t *move) {
+    engine.pv[ply][0] = *move;
+    memcpy(&engine.pv[ply][1], &engine.pv[ply + 1][0], engine.pv_len[ply + 1] * sizeof(move_t));
+    engine.pv_len[ply] = engine.pv_len[ply + 1] + 1;
+}
+
 static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return_best) {
     if (engine.stopping) return VALUE_STOP;
+
+    int ply = engine.cur_depth - depth;
+    engine.pv_len[ply] = 0;
 
     PROF_START(0, "Time Check");
 
@@ -204,8 +223,8 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
     PROF_START(1, "Move Generation");
 
     // Генерируем ходы
-    move_t move_buffer[MOVE_BUFFER_LIMIT];
-    int move_count = generate_legal(pos, move_buffer);
+    move_t moves[MOVE_BUFFER_LIMIT];
+    int move_count = generate_legal(pos, moves);
 
     PROF_END(1);
     PROF_START(2, "Mate Draw");
@@ -234,23 +253,22 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
     PROF_START(4, "TT lookup");
 
     // Проверяем транспозиционную таблицу
-    tt_entry_t entry = tt_read(position_hash_peek(pos));
-    if (is_entry_valid(&entry, pos, depth, alpha, beta)) {
+    tt_entry_t tt_entry = tt_read(position_hash_peek(pos));
+    if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)) {
         PROF_END(4);
-        if (return_best) *return_best = entry.best_move;
-        return entry.score;
+        if (return_best) *return_best = tt_entry.best_move;
+        return tt_entry.score;
     }
 
     PROF_END(4);
-    PROF_START(5, "Reorder");
+    PROF_START(5, "Move ordering");
 
-    // Ставим взятия первыми
-    reorder_moves_capture(move_buffer, move_count);
+    // Определяем порядок ходов
+    if (position_hash_peek(pos) != tt_entry.hash)
+        tt_entry.best_move = MOVE_NONE;
 
-    // Ставим лучший из таблицы первым
-    if (entry.hash == position_hash_peek(pos)) {
-        reorder_moves_tt(move_buffer, move_count, entry.best_move);
-    }
+    uint32_t priority[MOVE_BUFFER_LIMIT];
+    move_order(moves, priority, move_count, &tt_entry.best_move);
 
     PROF_END(5);
 
@@ -259,7 +277,14 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
     int max_score = -VALUE_INFINITE;
     move_t best_move = MOVE_NONE;
     for (int i = 0; i < move_count; ++i) {
-        move_t *move = &move_buffer[i];
+        // Выбираем приоритетный ход
+        PROF_START(5, "Move ordering");
+        int p = find_priority_move(priority, i, move_count);
+        swap_moves(&moves[i], &moves[p]);
+        swap_prio(&priority[i], &priority[p]);
+        PROF_END(5);
+
+        move_t *move = &moves[i];
 
         PROF_START(6, "Make/Unmake");
         position_flags_t old_flags = pos->flags;
@@ -274,21 +299,26 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
 
         if (engine.stopping) return VALUE_STOP;
 
-        if (score > max_score) {
+        // Новый лучший ход
+        if (score > max_score) { 
             max_score = score;
             best_move = *move;
         }
-        if (score > alpha) alpha = score;
-        if (alpha >= beta) break;
+        if (score > alpha) {
+            alpha = score; // Нашли лучше чем дано
+            // Principle Variation
+            if (score < beta) update_pv(ply, move);
+        }
+        if (alpha >= beta) break;         // Нашли лучше чем позволяют
     }
 
     PROF_START(7, "Write");
 
-    // Определяем тип оценки
+    // Определяем тип оценки (Fail если вышли за окно [alpha, beta])
     score_type_t score_type;
-    if (max_score >= beta)          score_type = SCORE_LOWER;
-    else if (max_score <= og_alpha) score_type = SCORE_UPPER;
-    else                            score_type = SCORE_EXACT;
+    if      (max_score >= beta)     score_type = SCORE_LOWER; // Fail High (нашли лучше чем позволят)
+    else if (max_score <= og_alpha) score_type = SCORE_UPPER; // Fail Low (не нашли ничего лучше)
+    else                            score_type = SCORE_EXACT; // Exact
 
     // Возвращаем лучший результат
     if (return_best) *return_best = best_move;
@@ -328,7 +358,6 @@ void engine_search() {
 
     int alpha = -VALUE_INFINITE;
     int beta = VALUE_INFINITE;
-    int research = 0;
 
     // Итеративное углубление
     move_t best_move = MOVE_NONE;
@@ -346,13 +375,11 @@ void engine_search() {
             if (score <= alpha) {
                 alpha /= ENGINE_AW_MISS_MULT;
                 engine.cur_depth--;
-                research++;
                 continue;
             }
             if (score >= beta) {
                 beta *= ENGINE_AW_MISS_MULT;
                 engine.cur_depth--;
-                research++;
                 continue;
             }
             alpha = score - ENGINE_AW_WIDTH;
@@ -365,11 +392,12 @@ void engine_search() {
         // Лог
         uint64_t time_ms = get_time_ms() - engine.start_time;
         uint64_t nps = time_ms > 0 ? (double)engine.nodes * 1000 / time_ms : 0;
-        engine_log("info depth %d score cp %d nodes %llu nps %llu time %llu pv ", 
+        engine_log("info depth %d score cp %d nodes %llu nps %llu time %llu pv", 
                             engine.cur_depth, score, engine.nodes, nps, time_ms);
-        print_move(&best_move, "");
-
-        engine_log("info research %d\n", research);
+        for (int d = 0; d < engine.pv_len[0] && d < engine.cur_depth; ++d) {
+            print_move(&engine.pv[0][d], " ");
+        }
+        putchar('\n');
 
         // Мягкий лимит по времени
         if (engine.time_budget != 0 && time_ms > engine.time_budget * ENGINE_TIME_SOFT_LIM)
@@ -380,7 +408,7 @@ void engine_search() {
         engine_error("Couldn't find any moves");      
     }
     else {
-        print_move(&best_move, "bestmove ");
+        println_move(&best_move, "bestmove ");
         fflush(stdout);
     }
 }

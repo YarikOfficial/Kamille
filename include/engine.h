@@ -1,6 +1,7 @@
 #pragma once
 
 #include "make_move.h"
+#include "move_generator.h"
 
 #include <stdio.h>
 #include <stdint.h>
@@ -16,6 +17,11 @@
 #define ENGINE_AW_WIDTH 20
 #define ENGINE_AW_MISS_MULT 2
 #define ENGINE_AW_DEPTH 5
+
+#define PRIORITY_CAPTURE 1000
+#define PRIORITY_TT_BEST 3000
+#define PRIORITY_PROMOTE_Q 2000
+#define PRIORITY_PROMOTE_N 500
 
 #define TT_SIZE (1 << 20)
 #define TT_MASK (TT_SIZE - 1)
@@ -59,6 +65,9 @@ typedef struct engine_s {
 
     uint64_t start_time;
     uint64_t time_budget;
+
+    move_t pv[MOVE_BUFFER_LIMIT][MOVE_BUFFER_LIMIT];
+    size_t pv_len[MOVE_BUFFER_LIMIT];
 } engine_t;
 
 void tt_reset();

@@ -632,11 +632,10 @@ void print_move(move_t *move, const char* msg) {
     print_square(move->to);
     if (type(move->promote_to) != PIECE_NONE) 
         printf("%c", tolower(piece_to_char(move->promote_to)));
-    putchar('\n');
 }
 
 void print_move_verbose(position_t *pos, move_t *move, const char* msg) {
-    print_move(move, msg);
+    println_move(move, msg);
 
     position_flags_t old_flags = pos->flags;
     make_move(pos, move);
