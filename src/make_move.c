@@ -148,28 +148,6 @@ void make_move(position_t *pos, move_t *move)
     
     // Чередование игрока
     pos->flags.side_to_move = -pos->flags.side_to_move;
-
-    // zhash_t incremental = position_hash_peek(pos);
-    // zhash_t computed = zobrist_compute(pos);
-
-    // if (incremental != computed) {
-    //     fprintf(stderr, "ZOBRIST HASH MISS\n");
-    //     fprintf(stderr, "Incremental: %llu\n",
-    //             (unsigned long long)incremental);
-    //     fprintf(stderr, "Computed:    %llu\n",
-    //             (unsigned long long)computed);
-
-    //     fprintf(stderr, "Move: %d,%d -> %d,%d\n",
-    //             move->from.rank, move->from.file,
-    //             move->to.rank, move->to.file);
-
-    //     fprintf(stderr, "Piece: %d Capture: %d Promote: %d\n",
-    //             move->piece, move->capture, move->promote_to);
-
-    //     fprintf(stderr, "Castle: %d EP: %d\n",
-    //             move->castle, move->en_passant);
-    //     exit(1);
-    // }
 }
 
 static void uncastle(position_t *pos, move_t *move) {
