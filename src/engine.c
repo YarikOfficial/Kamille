@@ -22,7 +22,7 @@ static tt_entry_t tt[TT_SIZE];
 
 void tt_reset() {
     memset(tt, 0, sizeof(tt));
-    engine_log("transposition table reset");
+    engine_log("info string transposition table reset\n");
 }
 
 static tt_entry_t tt_read(zhash_t hash) {
@@ -319,29 +319,60 @@ void calc_time_budget()
     if (time_budget < 10)   time_budget = 10;
 
     engine.time_budget = time_budget;
-    engine_log("time budget %llu", time_budget);
 }
 
 void engine_search() {
+    // Сколько времени выделить на ход
     engine.start_time = get_time_ms();
     calc_time_budget();
 
+    int alpha = -VALUE_INFINITE;
+    int beta = VALUE_INFINITE;
+    int research = 0;
+
+    // Итеративное углубление
     move_t best_move = MOVE_NONE;
     for (engine.cur_depth = 1; engine.cur_depth <= engine.depth; ++engine.cur_depth) {
         engine.nodes = 0;
-        // Ищем
+
+        // Ищем лучший ход
         move_t iter_best = MOVE_NONE;
-        int value = negamax(&engine.pos, engine.cur_depth, -VALUE_INFINITE, VALUE_INFINITE, &iter_best);
-        if (value == VALUE_STOP) break;
+        int score = negamax(&engine.pos, engine.cur_depth, alpha, beta, &iter_best);
+        if (score == VALUE_STOP) break;
+
+        // Aspiration Window
+        if (engine.cur_depth >= ENGINE_AW_DEPTH)
+        {
+            if (score <= alpha) {
+                alpha /= ENGINE_AW_MISS_MULT;
+                engine.cur_depth--;
+                research++;
+                continue;
+            }
+            if (score >= beta) {
+                beta *= ENGINE_AW_MISS_MULT;
+                engine.cur_depth--;
+                research++;
+                continue;
+            }
+            alpha = score - ENGINE_AW_WIDTH;
+            beta = score + ENGINE_AW_WIDTH;
+        }
+
+        // Лучший ход
         best_move = iter_best;
 
-        // Лог глубины
-        uint64_t spent = get_time_ms() - engine.start_time;
-        engine_log("depth %-2d score %-4d nodes %-7llu time %-5llu ms", 
-                            engine.cur_depth, value, engine.nodes, spent);
+        // Лог
+        uint64_t time_ms = get_time_ms() - engine.start_time;
+        uint64_t nps = time_ms > 0 ? (double)engine.nodes * 1000 / time_ms : 0;
+        engine_log("info depth %d score cp %d nodes %llu nps %llu time %llu pv ", 
+                            engine.cur_depth, score, engine.nodes, nps, time_ms);
+        print_move(&best_move, "");
+
+        engine_log("info research %d\n", research);
 
         // Мягкий лимит по времени
-        if (engine.time_budget != 0 && spent > engine.time_budget * ENGINE_TIME_SOFT_LIM)
+        if (engine.time_budget != 0 && time_ms > engine.time_budget * ENGINE_TIME_SOFT_LIM)
             break;
     }
 

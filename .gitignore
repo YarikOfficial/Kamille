@@ -8,3 +8,4 @@ build/
 *.out
 *.a
 *.dll
+*.json

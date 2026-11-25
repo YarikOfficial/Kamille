@@ -7,15 +7,18 @@
 #include <threads.h>
 #include <stdarg.h>
 
+#define ENGINE_LOGS
+
 #define ENGINE_DEFAULT_DEPTH 12
 #define ENGINE_QUIESCENCE_DEPTH 16
 #define ENGINE_CHECK_TIME_NODES 2048
 #define ENGINE_TIME_SOFT_LIM 0.5f 
+#define ENGINE_AW_WIDTH 20
+#define ENGINE_AW_MISS_MULT 2
+#define ENGINE_AW_DEPTH 5
 
 #define TT_SIZE (1 << 20)
 #define TT_MASK (TT_SIZE - 1)
-
-#define ENGINE_LOGS
 
 typedef enum ENGINE_STATUS : uint8_t { 
     ENGINE_INACTIVE, 
@@ -77,9 +80,7 @@ static inline void engine_log(const char *format, ...) {
     #ifdef ENGINE_LOGS
     va_list va;
     va_start(va, format);
-    fprintf(stdout, "Engine log: ");
     vfprintf(stdout, format, va);
-    fprintf(stdout, "\n");
     fflush(stdout);
     va_end(va);
     #endif

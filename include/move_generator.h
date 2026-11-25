@@ -25,5 +25,4 @@ int generate_legal(position_t *pos, move_t *moves);
 int generate_volatile(position_t *pos, move_t *moves);
 
 void print_move(move_t *move, const char* msg);
-void print_square(square_t square);
 void print_move_verbose(position_t *pos, move_t *move, const char* msg);
