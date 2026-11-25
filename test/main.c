@@ -1,7 +1,9 @@
 #include "engine.h"
 #include "uci.h"
-#include <stdio.h>
 #include "profile.h"
+
+#include <stdio.h>
+#include <stdlib.h>
 
 int main(void)
 {
@@ -11,11 +13,20 @@ int main(void)
 
     uint64_t n = ticks_to_ms() * 1000;
 
+    const size_t perf_count = 100;
+    double t[perf_count];
+    double total = 0;
     printf("RESULTS:\n");
-    for (int i = 0; i <= 12; ++i)
+    for (int i = 0; i <= perf_count; ++i)
     {
-        double t = (double)logs.total[i] / n;
-        printf("%20.6f s takes %s\n", t, logs.name[i]);
+        t[i] = (double)logs.total[i] / n;
+        if (i <= 7) total += t[i];        // !!!CAREFUL FILTER
+    }
+    for (int i = 0; i <= perf_count; ++i)
+    {
+        double per = t[i] / total * 100; // !!!CAREFUL FILTER
+        if (per < 0.5) continue;
+        printf("%10.2f%% (%.4f s) takes (%d)%s\n", per, t[i], i, logs.name[i]);
     }
     fflush(stdout);
 
