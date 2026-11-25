@@ -12,11 +12,7 @@
 #include "evaluate.h"
 #include "position.h"
 #include "zobrist.h"
-
-#ifdef ENGINE_PROFILE
-struct log_vars lv_tmp;
-struct log_vars lv_total;
-#endif
+#include "profile.h"
 
 static engine_t engine;
 
@@ -190,7 +186,7 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
 static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return_best) {
     if (engine.stopping) return VALUE_STOP;
 
-    PROF_START(time_check);
+    PROF_START(0, "Time Check");
 
     // Достаточно ли времени?
     if (engine.cur_depth > 1
@@ -203,49 +199,49 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
     // Считаем узлы
     engine.nodes++;
 
-    PROF_END(time_check);
-    PROF_START(move_gen);
+    PROF_END(0);
+    PROF_START(1, "Move Generation");
 
     // Генерируем ходы
     move_t move_buffer[MOVE_BUFFER_LIMIT];
     int move_count = generate_legal(pos, move_buffer);
 
-    PROF_END(move_gen);
-    PROF_START(mate_draw);
+    PROF_END(1);
+    PROF_START(2, "Mate Draw");
 
     // Мат
     if (is_mate(pos, move_count)) {
-        PROF_END(mate_draw);
+        PROF_END(2);
         return -(VALUE_MATE + depth);
     }
     // Ничья
     if (is_draw(pos, move_count)) {
-        PROF_END(mate_draw);
+        PROF_END(2);
         return -VALUE_DRAW;
     }
 
-    PROF_END(mate_draw);
+    PROF_END(2);
 
     // Лист
     if (depth == 0) {
-        PROF_START(quiescence);
+        PROF_START(3, "Quiescence");
         int q = quiescence(pos, depth, alpha, beta);
-        PROF_END(quiescence);
+        PROF_END(3);
         return q;
     }
 
-    PROF_START(tt_lookup);
+    PROF_START(4, "TT lookup");
 
     // Проверяем транспозиционную таблицу
     tt_entry_t entry = tt_read(position_hash_peek(pos));
     if (is_entry_valid(&entry, pos, depth, alpha, beta)) {
-        PROF_END(tt_lookup);
+        PROF_END(4);
         if (return_best) *return_best = entry.best_move;
         return entry.score;
     }
 
-    PROF_END(tt_lookup);
-    PROF_START(reorder);
+    PROF_END(4);
+    PROF_START(5, "Reorder");
 
     // Ставим взятия первыми
     reorder_moves_capture(move_buffer, move_count);
@@ -255,7 +251,7 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
         reorder_moves_tt(move_buffer, move_count, entry.best_move);
     }
 
-    PROF_END(reorder);
+    PROF_END(5);
 
     // Проверяем дочерние узлы
     int og_alpha = alpha;
@@ -264,16 +260,16 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &move_buffer[i];
 
-        PROF_START(make_unmake);
+        PROF_START(6, "Make/Unmake");
         position_flags_t old_flags = pos->flags;
         make_move(pos, move);
-        PROF_END(make_unmake);
+        PROF_END(6);
 
         int score = -negamax(pos, depth - 1, -beta, -alpha, NULL);
 
-        PROF_START(make_unmake);
+        PROF_START(6, "Make/Unmake");
         unmake_move(pos, old_flags, move);
-        PROF_END(make_unmake);
+        PROF_END(6);
 
         if (engine.stopping) return VALUE_STOP;
 
@@ -285,7 +281,7 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
         if (alpha >= beta) break;
     }
 
-    PROF_START(write);
+    PROF_START(7, "Write");
 
     // Определяем тип оценки
     score_type_t score_type;
@@ -297,7 +293,7 @@ static int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t 
     if (return_best) *return_best = best_move;
     tt_write(position_hash_peek(pos), max_score, depth, best_move, score_type, pos->flags.half_moves);
 
-    PROF_END(write);
+    PROF_END(7);
 
     return max_score;
 }

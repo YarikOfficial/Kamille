@@ -4,6 +4,30 @@
 #include "move_generator.h"
 #include "make_move.h"
 #include "position.h"
+/*
+void bishopmoves(int mover, struct movelisttype * movelist, int nsquare) {
+   int loop, otherp;
+   int bishopdir[4] = {0xf, 0x11, -0x11, -0xf};
+   struct movetype pmove;
+
+   otherp = opponent[mover];
+   pmove.startsq = nsquare;
+   pmove.piece = board.square[nsquare].piece;
+   pmove.special = EMPTY;
+   for (loop = 0; loop < 4; loop++) {
+      pmove.endsq = nsquare + bishopdir[loop];
+      pmove.capture = nocapture;
+      while (!(pmove.endsq & 0x88) && (board.square[pmove.endsq].colour == EMPTY)) {
+         addmove(mover, &pmove, movelist);
+         pmove.endsq += bishopdir[loop];
+      }
+      if (!(pmove.endsq & 0x88) && (board.square[pmove.endsq].colour == otherp)) {
+         pmove.capture = board.square[pmove.endsq].piece;
+         addmove(mover, &pmove, movelist);
+      }
+   }
+}
+*/
 
 int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {

@@ -28,6 +28,7 @@ add_executable(KamilleTest
     src/position.c
     src/uci.c
     src/zobrist.c
+    src/profile.c
 )
 
 target_compile_definitions(KamilleTest PRIVATE ENGINE_PROFILE)

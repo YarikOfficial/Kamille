@@ -59,6 +59,7 @@ int evaluate(position_t *pos) {
     if (phase > MAX_PHASE) phase = MAX_PHASE;
     eval += (king_eg * (MAX_PHASE - phase) + king_mg * phase) / MAX_PHASE;
 
+    // Дополнительные факторы
     for (int f = 0; f < BOARD_FILE_COUNT; ++f) {
         // Сдвоенные пешки
         if (pawns[1][f] > 1) eval += pawns[1][f] * VALUE_DOUBLE_PAWNS; // белые
