@@ -581,9 +581,7 @@ void bishopmoves(int mover, struct movelisttype * movelist, int nsquare) {
 
 int generate_legal(position_t *pos, move_t *moves) {
     move_t all[MOVE_BUFFER_LIMIT];
-    PROF_START(11, "LEG - Pseudo Generation");
     int n = generate_all(pos, all);
-    PROF_END(11);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)
@@ -601,32 +599,20 @@ int generate_legal(position_t *pos, move_t *moves) {
 
 int generate_volatile(position_t *pos, move_t *moves) {
     move_t all[MOVE_BUFFER_LIMIT];
-    PROF_START(8, "VOL - Pseudo Generation");
     int n = generate_all(pos, all);
-    PROF_END(8);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)
     {
         move_t *move = &all[i];
 
-        PROF_START(9, "VOL - Noisy check");
         bool noisy = !match_piece(move->capture, PIECE_NONE)
                   || move->en_passant
                   || !match_piece(move->promote_to, PIECE_NONE);
-        PROF_END(9);
 
         // Если тихий ход
         if (!noisy) {
-            PROF_START(10, "VOL - Check check");
-            position_flags_t old_flags = pos->flags;
-            make_move(pos, move);
-            bool gives_check = is_king_in_check(pos, side_to_move(pos));
-            unmake_move(pos, old_flags, move);
-            PROF_END(10);
-
-            // И без шаха, то пропускаем
-            if (!gives_check) continue;
+            continue;
         }
 
         if (is_move_legal(pos, move))
