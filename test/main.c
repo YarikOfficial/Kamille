@@ -12,7 +12,7 @@ int main(void)
     uint64_t n = ticks_to_ms() * 1000;
 
     printf("RESULTS:\n");
-    for (int i = 0; i < 7; ++i)
+    for (int i = 0; i <= 12; ++i)
     {
         double t = (double)logs.total[i] / n;
         printf("%20.6f s takes %s\n", t, logs.name[i]);

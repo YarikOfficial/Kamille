@@ -13,6 +13,7 @@
 #include "position.h"
 #include "zobrist.h"
 #include "profile.h"
+#include "fen.h"
 
 static engine_t engine;
 

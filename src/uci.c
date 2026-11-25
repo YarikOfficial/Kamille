@@ -5,6 +5,7 @@
 #include "uci.h"
 #include "move_generator.h"
 #include "engine.h"
+#include "fen.h"
 
 bool uci_repl_running = false;
 

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "position.h"
 #include "make_move.h"
 
 #include <stdio.h>

@@ -4,30 +4,7 @@
 #include "move_generator.h"
 #include "make_move.h"
 #include "position.h"
-/*
-void bishopmoves(int mover, struct movelisttype * movelist, int nsquare) {
-   int loop, otherp;
-   int bishopdir[4] = {0xf, 0x11, -0x11, -0xf};
-   struct movetype pmove;
-
-   otherp = opponent[mover];
-   pmove.startsq = nsquare;
-   pmove.piece = board.square[nsquare].piece;
-   pmove.special = EMPTY;
-   for (loop = 0; loop < 4; loop++) {
-      pmove.endsq = nsquare + bishopdir[loop];
-      pmove.capture = nocapture;
-      while (!(pmove.endsq & 0x88) && (board.square[pmove.endsq].colour == EMPTY)) {
-         addmove(mover, &pmove, movelist);
-         pmove.endsq += bishopdir[loop];
-      }
-      if (!(pmove.endsq & 0x88) && (board.square[pmove.endsq].colour == otherp)) {
-         pmove.capture = board.square[pmove.endsq].piece;
-         addmove(mover, &pmove, movelist);
-      }
-   }
-}
-*/
+#include "profile.h"
 
 int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
 {
@@ -577,17 +554,46 @@ int generate_all(position_t *pos, move_t *moves)
     return move_count;
 }
 
+/*
+void bishopmoves(int mover, struct movelisttype * movelist, int nsquare) {
+   int loop, otherp;
+   int bishopdir[4] = {0xf, 0x11, -0x11, -0xf};
+   struct movetype pmove;
+
+   otherp = opponent[mover];
+   pmove.startsq = nsquare;
+   pmove.piece = board.square[nsquare].piece;
+   pmove.special = EMPTY;
+   for (loop = 0; loop < 4; loop++) {
+      pmove.endsq = nsquare + bishopdir[loop];
+      pmove.capture = nocapture;
+      while (!(pmove.endsq & 0x88) && (board.square[pmove.endsq].colour == EMPTY)) {
+         addmove(mover, &pmove, movelist);
+         pmove.endsq += bishopdir[loop];
+      }
+      if (!(pmove.endsq & 0x88) && (board.square[pmove.endsq].colour == otherp)) {
+         pmove.capture = board.square[pmove.endsq].piece;
+         addmove(mover, &pmove, movelist);
+      }
+   }
+}
+*/
+
 int generate_legal(position_t *pos, move_t *moves) {
     move_t all[MOVE_BUFFER_LIMIT];
+    PROF_START(11, "LEG - Pseudo Generation");
     int n = generate_all(pos, all);
+    PROF_END(11);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)
     {
         move_t *move = &all[i];
 
+        PROF_START(12, "LEG - Legal Check");
         if (is_move_legal(pos, move))
             moves[move_count++] = *move;
+        PROF_END(12);
     }
     
     return move_count;
@@ -595,23 +601,29 @@ int generate_legal(position_t *pos, move_t *moves) {
 
 int generate_volatile(position_t *pos, move_t *moves) {
     move_t all[MOVE_BUFFER_LIMIT];
+    PROF_START(8, "VOL - Pseudo Generation");
     int n = generate_all(pos, all);
+    PROF_END(8);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)
     {
         move_t *move = &all[i];
 
+        PROF_START(9, "VOL - Noisy check");
         bool noisy = !match_piece(move->capture, PIECE_NONE)
                   || move->en_passant
                   || !match_piece(move->promote_to, PIECE_NONE);
+        PROF_END(9);
 
         // Если тихий ход
         if (!noisy) {
+            PROF_START(10, "VOL - Check check");
             position_flags_t old_flags = pos->flags;
             make_move(pos, move);
             bool gives_check = is_king_in_check(pos, side_to_move(pos));
             unmake_move(pos, old_flags, move);
+            PROF_END(10);
 
             // И без шаха, то пропускаем
             if (!gives_check) continue;

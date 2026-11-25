@@ -27,7 +27,3 @@ int generate_volatile(position_t *pos, move_t *moves);
 void print_move(move_t *move, const char* msg);
 void print_square(square_t square);
 void print_move_verbose(position_t *pos, move_t *move, const char* msg);
-
-static inline bool is_king_in_check(position_t *pos, color_t side) {
-    return is_square_attacked(pos, find_king(pos, side), opposite(side));
-}
