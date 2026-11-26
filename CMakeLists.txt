@@ -13,6 +13,7 @@ add_executable(Kamille
     src/uci.c
     src/zobrist.c
     src/fen.c
+    src/search.c
 )
 
 target_include_directories(Kamille
@@ -30,6 +31,7 @@ add_executable(KamilleTest
     src/uci.c
     src/zobrist.c
     src/fen.c
+    src/search.c
     src/profile.c
 )
 

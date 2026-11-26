@@ -15,7 +15,7 @@
 #define ENGINE_CHECK_TIME_NODES 2048
 #define ENGINE_TIME_SOFT_LIM 0.5f 
 #define ENGINE_AW_WIDTH 20
-#define ENGINE_AW_MISS_MULT 2
+#define ENGINE_AW_MISS 100
 #define ENGINE_AW_DEPTH 5
 
 #define PRIORITY_CAPTURE 1000
@@ -31,21 +31,6 @@ typedef enum ENGINE_STATUS : uint8_t {
     ENGINE_WAITING,
     ENGINE_SEARCHING, 
 } engine_status_t;
-
-typedef enum SCORE_TYPE : uint8_t {
-    SCORE_LOWER,
-    SCORE_EXACT,
-    SCORE_UPPER
-} score_type_t;
-
-typedef struct tt_entry_s {
-    uint64_t hash;
-    uint32_t half_moves;
-    uint32_t depth;
-    move_t best_move;
-    int score;
-    score_type_t score_type;
-} tt_entry_t;
 
 typedef struct engine_s {
     thrd_t thread;
