@@ -3,10 +3,10 @@
 
 #include <stdint.h>
 
-static zhash_t zobrist_keys[BOARD_RANK_COUNT][BOARD_FILE_COUNT][COLOR_COUNT][PIECE_COUNT];
+static zhash_t zobrist_keys[BOARD_RANKS][BOARD_FILES][COLOR_COUNT][PIECE_COUNT];
 static zhash_t zobrist_side[COLOR_COUNT];
 static zhash_t zobrist_castling[CASTLING_VARIATIONS];
-static zhash_t zobrist_en_passant[BOARD_FILE_COUNT];
+static zhash_t zobrist_en_passant[BOARD_FILES];
 
 static zhash_t splitmix_state;
 
@@ -30,8 +30,8 @@ static int color_index(piece_t piece) {
 void zobrist_generate_keys() {
     splitmix_srand(ZOBRIST_SEED);
     
-    for (int r = 0; r < BOARD_RANK_COUNT; ++r) {
-    for (int f = 0; f < BOARD_FILE_COUNT; ++f) {
+    for (int r = 0; r < BOARD_RANKS; ++r) {
+    for (int f = 0; f < BOARD_FILES; ++f) {
     for (int s = 0; s < COLOR_COUNT; ++s) {
     for (int p = 0; p < PIECE_COUNT; ++p) {
         zobrist_keys[r][f][s][p] = splitmix_rand();
@@ -44,7 +44,7 @@ void zobrist_generate_keys() {
         zobrist_castling[c] = splitmix_rand();
     }
 
-    for (int ep = 0; ep < BOARD_FILE_COUNT; ++ep) {
+    for (int ep = 0; ep < BOARD_FILES; ++ep) {
         zobrist_en_passant[ep] = splitmix_rand();
     }
 }
@@ -53,8 +53,8 @@ zhash_t zobrist_compute(position_t *pos) {
     zhash_t hash = 0;
 
     // Фигуры
-    for (int r = 0; r < BOARD_RANK_COUNT; ++r) {
-    for (int f = 0; f < BOARD_FILE_COUNT; ++f) {
+    for (int r = 0; r < BOARD_RANKS; ++r) {
+    for (int f = 0; f < BOARD_FILES; ++f) {
         piece_t p = get_piece(pos, (square_t){r,f});
         if (match_piece(p, PIECE_NONE)) continue;
 
@@ -72,7 +72,7 @@ zhash_t zobrist_compute(position_t *pos) {
     hash ^= zobrist_castling[castle_var];
 
     // Эн пассант
-    square_t ep = pos->flags.en_passant_target;
+    square_t ep = pos->flags.ep_target;
     if (!match_square(ep, SQUARE_NONE))
         hash ^= zobrist_en_passant[ep.file];
 
@@ -169,7 +169,7 @@ void zobrist_update_move(move_t *move, zhash_t *hash) {
 }
 
 void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
-    square_t ep = pos->flags.en_passant_target;
+    square_t ep = pos->flags.ep_target;
 
     if (!match_square(ep, SQUARE_NONE))
         *hash ^= zobrist_en_passant[ep.file]; // delete

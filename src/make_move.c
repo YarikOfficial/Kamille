@@ -79,20 +79,20 @@ static void castle(position_t *pos, move_t *move)
 
 static void update_en_passant_target(position_t *pos, move_t *move) {
     // Убираем старую цель взятия на проходе
-    pos->flags.en_passant_target.rank = -1;
-    pos->flags.en_passant_target.file = -1;
+    pos->flags.ep_target.rank = -1;
+    pos->flags.ep_target.file = -1;
 
     // Создаем цель при двойном ходе
     if (abs(move->from.rank - move->to.rank) == 2 &&
         match_piece(move->piece, PIECE_PAWN))
     {
         if (is_white_move(pos)) {
-            pos->flags.en_passant_target.rank = move->to.rank - 1;
-            pos->flags.en_passant_target.file = move->to.file;
+            pos->flags.ep_target.rank = move->to.rank - 1;
+            pos->flags.ep_target.file = move->to.file;
         }
         else {
-            pos->flags.en_passant_target.rank = move->to.rank + 1;
-            pos->flags.en_passant_target.file = move->to.file;
+            pos->flags.ep_target.rank = move->to.rank + 1;
+            pos->flags.ep_target.file = move->to.file;
         }
     }
 }
@@ -103,8 +103,8 @@ static void en_passant(position_t *pos, move_t *move)
     if (!match_piece(move->piece, PIECE_PAWN)) return;
 
     // Удаляем взятую на проходе пешку
-    if (is_white_move(pos)) pos->board[move->to.rank - 1][move->to.file] = PIECE_NONE;
-    else                    pos->board[move->to.rank + 1][move->to.file] = PIECE_NONE;
+    if (is_white_move(pos)) set_empty(pos, move->to.rank - 1, move->to.file);
+    else                    set_empty(pos, move->to.rank + 1, move->to.file);
 }
 
 static void promote(position_t *pos, move_t *move)
@@ -113,15 +113,15 @@ static void promote(position_t *pos, move_t *move)
     if (move->to.rank != WHITE_PAWN_PROMOTION_RANK && is_white_move(pos)) return;
     if (move->to.rank != BLACK_PAWN_PROMOTION_RANK && !is_white_move(pos)) return;
 
-    pos->board[move->to.rank][move->to.file] = move->promote_to;
+    set_piece(pos, move->to, move->promote_to);
 }
 
 static void ply_count(position_t *pos, move_t *move)
 {
-    if (match_piece(move->piece, PIECE_PAWN)) pos->flags.half_moves = 0;
-    if (!match_piece(move->capture, PIECE_NONE)) pos->flags.half_moves = 0;
+    if (match_piece(move->piece, PIECE_PAWN)) pos->flags.ply = 0;
+    if (!match_piece(move->capture, PIECE_NONE)) pos->flags.ply = 0;
 
-    pos->flags.half_moves++;
+    pos->flags.ply++;
 }
 
 void make_move(position_t *pos, move_t *move)
@@ -180,10 +180,10 @@ static void unen_passant(position_t *pos, move_t *move)
         .file = move->to.file
     };
 
-    pos->board[target.rank][target.file] = PIECE_PAWN * opposite(color(move->piece));
+    set_piece(pos, target, PIECE_PAWN * opposite(color(move->piece)));
 }
 
-void unmake_move(position_t *pos, position_flags_t old_flags, move_t *move) 
+void unmake_move(position_t *pos, flags_t old_flags, move_t *move) 
 {
     unmove_piece(pos, move->from, move->to, move->piece, move->capture);
     uncastle(pos, move);

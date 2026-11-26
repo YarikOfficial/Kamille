@@ -37,9 +37,9 @@ static void tt_write(zhash_t hash, int score, int depth,
 bool is_entry_valid(tt_entry_t *entry, position_t *pos, uint32_t depth, int alpha, int beta) {
     if (entry->hash != position_hash_peek(pos)) return false;
     if (entry->depth < depth) return false;
-    if (pos->flags.half_moves >= 4 &&
+    if (pos->flags.ply >= 4 &&
         entry->half_moves != 0 && 
-        entry->half_moves != pos->flags.half_moves) return false;
+        entry->half_moves != pos->flags.ply) return false;
 
     switch (entry->score_type) {
     case SCORE_LOWER:
@@ -61,7 +61,7 @@ static bool is_3rep(position_t *pos) {
     int pos_repeats = 0;
     zhash_t hash = position_hash_peek(pos);
 
-    for (uint32_t h = 2; h <= pos->flags.half_moves; h += 2) {
+    for (uint32_t h = 2; h <= pos->flags.ply; h += 2) {
         int idx = pos->hash_history_count - 1 - h;
         if (idx < 0) break;
 
@@ -75,7 +75,7 @@ static bool is_3rep(position_t *pos) {
 
 static bool is_draw(position_t *pos, int move_count) {
     // Правило 50 ходов
-    if (pos->flags.half_moves >= 100)
+    if (pos->flags.ply >= 100)
         return true;
 
     // Правило трех повторений
@@ -171,7 +171,7 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &moves[i];
 
-        position_flags_t old_flags = pos->flags;
+        flags_t old_flags = pos->flags;
         make_move(pos, move);
         int score = -quiescence(pos, ply + 1, -beta, -alpha);
         unmake_move(pos, old_flags, move);
@@ -279,7 +279,7 @@ int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return
         move_t *move = &moves[i];
 
         PROF_START(6, "Make/Unmake");
-        position_flags_t old_flags = pos->flags;
+        flags_t old_flags = pos->flags;
         make_move(pos, move);
         PROF_END(6);
 
@@ -314,7 +314,7 @@ int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return
 
     // Возвращаем лучший результат
     if (return_best) *return_best = best_move;
-    tt_write(position_hash_peek(pos), max_score, depth, best_move, score_type, pos->flags.half_moves);
+    tt_write(position_hash_peek(pos), max_score, depth, best_move, score_type, pos->flags.ply);
 
     PROF_END(7);
 

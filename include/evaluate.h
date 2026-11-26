@@ -24,7 +24,7 @@
 #define MAX_PHASE (2 * (2 * VALUE_KNIGHT + 2 * VALUE_BISHOP + 2 * VALUE_ROOK + VALUE_QUEEN))
 
 // Piece Square Tables
-static const int pawn_pst[BOARD_RANK_COUNT][BOARD_FILE_COUNT] = {
+static const int pawn_pst[BOARD_RANKS][BOARD_FILES] = {
     {  0,   0,   0,   0,   0,   0,   0,   0},
     {  5,  10,  10, -20, -20,  10,  10,   5},
     {  5,  -5, -10,   0,   0, -10,  -5,   5},
@@ -96,7 +96,7 @@ static const int king_eg_pst[8][8] = {
 };
 
 static inline int pst_rank(int rank, color_t c) {
-    return c == COLOR_WHITE ? rank : BOARD_RANK_COUNT - rank - 1;
+    return c == COLOR_WHITE ? rank : BOARD_RANKS - rank - 1;
 }
 
 int evaluate(position_t *pos);

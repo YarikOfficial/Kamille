@@ -7,11 +7,11 @@ int evaluate(position_t *pos) {
     int eval = 0;
     int phase = 0; // Фаза игры
     int king_mg = 0, king_eg = 0; // Оценка королей по двум pst
-    int pawns[COLOR_COUNT][BOARD_FILE_COUNT] = {0}; // Для сдвоенных пешек
+    int pawns[COLOR_COUNT][BOARD_FILES] = {0}; // Для сдвоенных пешек
     int bishops[COLOR_COUNT] = {0};
-    int rooks[COLOR_COUNT][BOARD_FILE_COUNT] = {0};
-    for (int rank = 0; rank < BOARD_RANK_COUNT; ++rank) {
-    for (int file = 0; file < BOARD_FILE_COUNT; ++file)
+    int rooks[COLOR_COUNT][BOARD_FILES] = {0};
+    for (int rank = 0; rank < BOARD_RANKS; ++rank) {
+    for (int file = 0; file < BOARD_FILES; ++file)
     {
         piece_t piece = get_piece(pos, (square_t){rank, file});
         if (match_piece(piece, PIECE_NONE)) continue;
@@ -60,7 +60,7 @@ int evaluate(position_t *pos) {
     eval += (king_eg * (MAX_PHASE - phase) + king_mg * phase) / MAX_PHASE;
 
     // Дополнительные факторы
-    for (int f = 0; f < BOARD_FILE_COUNT; ++f) {
+    for (int f = 0; f < BOARD_FILES; ++f) {
         // Сдвоенные пешки
         if (pawns[1][f] > 1) eval += pawns[1][f] * VALUE_DOUBLE_PAWNS; // белые
         if (pawns[0][f] > 1) eval -= pawns[0][f] * VALUE_DOUBLE_PAWNS; // черные
@@ -68,11 +68,11 @@ int evaluate(position_t *pos) {
         // Изолированные пешки
         if (pawns[1][f] > 0 && // белые
             (f == 0                    || pawns[1][f - 1] == 0) && 
-            (f == BOARD_FILE_COUNT - 1 || pawns[1][f + 1] == 0))
+            (f == BOARD_FILES - 1 || pawns[1][f + 1] == 0))
             eval += VALUE_ISOLATED_PAWNS;
         if (pawns[0][f] > 0 && // черные
             (f == 0                    || pawns[0][f - 1] == 0) && 
-            (f == BOARD_FILE_COUNT - 1 || pawns[0][f + 1] == 0))
+            (f == BOARD_FILES - 1 || pawns[0][f + 1] == 0))
             eval -= VALUE_ISOLATED_PAWNS;
 
         // Ладья на открытой линии

@@ -4,8 +4,8 @@
 #include <stdbool.h>
 #include <stdlib.h>
 
-#define BOARD_FILE_COUNT 8
-#define BOARD_RANK_COUNT 8
+#define BOARD_FILES 8
+#define BOARD_RANKS 8
 
 #define WHITE_KING (square_t){.rank = 0, .file = 4}
 #define BLACK_KING (square_t){.rank = 7, .file = 4}
@@ -63,19 +63,19 @@ typedef struct square_s {
     int8_t file; // Столбец
 } square_t;
 
-typedef struct position_flags_s{
-    uint32_t half_moves;
-    square_t en_passant_target;
+typedef struct flags_s{
+    uint32_t ply;
+    square_t ep_target;
     int8_t side_to_move; // -1 or +1 
     bool can_white_qs_castle : 1;
     bool can_white_ks_castle : 1;
     bool can_black_qs_castle : 1;
     bool can_black_ks_castle : 1;
-} position_flags_t;
+} flags_t;
 
 typedef struct position_s {
-    position_flags_t flags;
-    int8_t board[BOARD_RANK_COUNT][BOARD_FILE_COUNT];
+    flags_t flags;
+    int8_t board[BOARD_RANKS * BOARD_FILES];
 
     uint64_t hash_history[GAME_LENGTH_LIMIT];
     int hash_history_count;
@@ -95,15 +95,27 @@ static inline piece_t type(piece_t piece) {
 }
 
 static inline piece_t get_piece(position_t *pos, square_t square) {
-    return pos->board[square.rank][square.file];
+    return pos->board[square.rank * BOARD_FILES + square.file];
 }
 
 static inline void set_piece(position_t *pos, square_t square, piece_t piece) {
-    pos->board[square.rank][square.file] = piece;
+    pos->board[square.rank * BOARD_FILES + square.file] = piece;
 }
 
 static inline bool match_piece(piece_t a, piece_t b) {
     return type(a) == type(b);
+}
+
+static inline bool is_empty(position_t *pos, square_t square) {
+    return match_piece(get_piece(pos, square), PIECE_NONE);
+}
+
+static inline bool is_empty_rf(position_t *pos, int rank, int file) {
+    return match_piece(get_piece(pos, (square_t){rank, file}), PIECE_NONE);
+}
+
+static inline void set_empty(position_t *pos, int rank, int file) {
+    set_piece(pos, (square_t){rank, file}, PIECE_NONE);
 }
 
 // COLORS
@@ -135,8 +147,8 @@ static inline bool is_white_move(position_t *pos) {
 bool is_square_attacked(position_t *pos, square_t square, color_t by_side);
 
 static inline bool is_square_on_board(square_t square) {
-    return square.rank >= 0 && square.rank < BOARD_RANK_COUNT &&
-           square.file >= 0 && square.file < BOARD_FILE_COUNT;
+    return square.rank >= 0 && square.rank < BOARD_RANKS &&
+           square.file >= 0 && square.file < BOARD_FILES;
 }
 
 static inline bool match_square(square_t a, square_t b) {

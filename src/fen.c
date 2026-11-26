@@ -1,4 +1,5 @@
 #include "fen.h"
+#include "position.h"
 #include "zobrist.h"
 
 #include <string.h>
@@ -73,7 +74,7 @@ piece_t char_to_piece(char c)
 void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
-    memset(pos->board, PIECE_NONE, BOARD_RANK_COUNT * BOARD_FILE_COUNT);
+    memset(pos->board, PIECE_NONE, BOARD_RANKS * BOARD_FILES);
     pos->hash_history_count = 0;
 
     pos->kings[0] = BLACK_KING;
@@ -81,19 +82,19 @@ void position_set_fen(position_t *pos, const char *fen) {
 
     fen_reader_init(fen);
 
-    int rank = BOARD_RANK_COUNT - 1;
+    int rank = BOARD_RANKS - 1;
     int file = 0;
 
     while (!is_at_end())
     {
         char c = advance();
         if (is_alpha(c)) {
-            pos->board[rank][file] = char_to_piece(c);
+            set_piece(pos, (square_t){rank, file}, char_to_piece(c));
             file++;
         }
         else if(is_digit(c)) {
             for (int i = 0; i < c - '0'; ++i) {
-                pos->board[rank][file] = PIECE_NONE;
+                set_empty(pos, rank, file);
                 file++;
             }
         }
@@ -160,18 +161,18 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Проходимое поле
-    pos->flags.en_passant_target = SQUARE_NONE;
+    pos->flags.ep_target = SQUARE_NONE;
     while (!is_at_end())
     {
         char c = advance();
         if (c == '-') {
-            pos->flags.en_passant_target = SQUARE_NONE;
+            pos->flags.ep_target = SQUARE_NONE;
         }
         else if (isalpha(c)) {
-            pos->flags.en_passant_target.file = c - 'a';
+            pos->flags.ep_target.file = c - 'a';
         }
         else if (isdigit(c)) {
-            pos->flags.en_passant_target.rank = c - '0' - 1;
+            pos->flags.ep_target.rank = c - '0' - 1;
         }
         else if (c == ' ') {
             break;
@@ -183,11 +184,11 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Количество сделанных полуходов
-    pos->flags.half_moves = 0;
+    pos->flags.ply = 0;
     char c = advance();
     if (is_digit(c)) {
         int ply_count = atoi(reader.str + reader.pos); // TODO: сделать лучше
-        pos->flags.half_moves = ply_count;
+        pos->flags.ply = ply_count;
     }
 
     zobrist_compute(pos);

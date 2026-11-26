@@ -38,8 +38,8 @@ char piece_to_char(piece_t piece) {
 }
 
 void position_print_board(position_t *pos) {
-    for (int rank = BOARD_RANK_COUNT - 1; rank >= 0; --rank) {
-        for (int file = 0; file < BOARD_FILE_COUNT; ++file)
+    for (int rank = BOARD_RANKS - 1; rank >= 0; --rank) {
+        for (int file = 0; file < BOARD_FILES; ++file)
         {
             square_t square = {.rank = rank, .file = file};
             char piece = piece_to_char(get_piece(pos, square));
@@ -51,9 +51,9 @@ void position_print_board(position_t *pos) {
 
 void position_print_flags(position_t *pos) {
     printf("Side to move: %c\n", pos->flags.side_to_move == COLOR_WHITE ? 'w' : 'b');
-    printf("Half moves: %u\n", pos->flags.half_moves);
-    int ep_rank = pos->flags.en_passant_target.rank;
-    int ep_file = pos->flags.en_passant_target.file;
+    printf("Half moves: %u\n", pos->flags.ply);
+    int ep_rank = pos->flags.ep_target.rank;
+    int ep_file = pos->flags.ep_target.file;
     if (ep_rank != -1 && ep_file != -1)
         printf("En passant target: %c%d\n", ep_file + 'a', ep_rank + 1);
     else
@@ -131,8 +131,8 @@ static bool is_attacked_from_directions(position_t *pos, square_t square, color_
         // Останавливаемся на своих фигурах
         if (color(attacker) == opposite(by_side)) break;
 
-        if (match_piece(attacker, PIECE_BISHOP) && i < DIRECTIONS_SEP) return true;
-        else if (match_piece(attacker, PIECE_ROOK) && i >= DIRECTIONS_SEP) return true;
+        if (i < DIRECTIONS_SEP && match_piece(attacker, PIECE_BISHOP)) return true;
+        else if (i >= DIRECTIONS_SEP && match_piece(attacker, PIECE_ROOK)) return true;
         else if (match_piece(attacker, PIECE_QUEEN)) return true;
         else if (match_piece(attacker, PIECE_KING) && j == 1) return true;
         else break;
