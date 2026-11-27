@@ -8,8 +8,6 @@
 #include <threads.h>
 #include <stdarg.h>
 
-#define ENGINE_LOGS
-
 #define ENGINE_DEFAULT_DEPTH 12
 #define ENGINE_QUIESCENCE_DEPTH 16
 
@@ -76,16 +74,6 @@ void engine_set_depth(uint32_t depth);
 
 static inline void engine_error(const char *msg) {
     fprintf(stderr, "Engine error: %s\n", msg);
-}
-
-static inline void engine_log(const char *format, ...) {
-    #ifdef ENGINE_LOGS
-    va_list va;
-    va_start(va, format);
-    vfprintf(stdout, format, va);
-    fflush(stdout);
-    va_end(va);
-    #endif
 }
 
 static inline uint64_t get_time_ms()

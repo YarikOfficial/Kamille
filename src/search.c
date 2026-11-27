@@ -16,7 +16,8 @@ static tt_entry_t tt[TT_SIZE];
 
 void tt_reset() {
     memset(tt, 0, sizeof(tt));
-    engine_log("info string transposition table reset\n");
+    printf("info string transposition table reset\n");
+    fflush(stdout);
 }
 
 tt_entry_t tt_read(zhash_t hash) {

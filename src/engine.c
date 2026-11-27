@@ -3,6 +3,7 @@
 #include <search.h>
 #include <limits.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <threads.h>
 
 #include "engine.h"
@@ -57,6 +58,37 @@ static void dump_tt_pv() {
     }
 }
 
+void print_score(int score) {
+    if (score >= VALUE_MATE - MOVES_MAX) {
+        int plies = VALUE_MATE - score;
+        printf("score mate %d ", (plies + 1) / 2);
+    }
+    else if (score <= -(VALUE_MATE - MOVES_MAX)) {
+        int plies = VALUE_MATE + score;
+        printf("score mate %d ", -(plies / 2));
+    }
+    else {
+        printf("score cp %d ", score);
+    }
+}
+
+void engine_depth_log(int score, uint64_t time_ms) {
+    uint64_t nps = time_ms > 0 ? (double)engine.nodes * 1000 / time_ms : 0;
+    printf("info depth %d ",    engine.cur_depth);
+    print_score(score);
+    printf("nodes %lu ",        engine.nodes);
+    printf("nps %lu ",          nps);
+    printf("time %lu pv",       time_ms);
+    for (int d = 0; d < engine.pv_len[0] && d < engine.cur_depth; ++d) { // Вывод PV
+        print_move(&engine.pv[0][d], " ");
+    }
+    if (engine.pv_len[0] < engine.cur_depth) { // Fall back to TT if no PV
+        dump_tt_pv();
+    }
+    putchar('\n');
+    fflush(stdout);
+}
+
 void engine_search() {
     // Сколько времени выделить на ход
     engine.start_time = get_time_ms();
@@ -97,16 +129,7 @@ void engine_search() {
 
         // Лог
         uint64_t time_ms = get_time_ms() - engine.start_time;
-        uint64_t nps = time_ms > 0 ? (double)engine.nodes * 1000 / time_ms : 0;
-        engine_log("info depth %d score cp %d nodes %llu nps %llu time %llu pv", 
-                            engine.cur_depth, score, engine.nodes, nps, time_ms);
-        for (int d = 0; d < engine.pv_len[0] && d < engine.cur_depth; ++d) { // Вывод PV
-            print_move(&engine.pv[0][d], " ");
-        }
-        if (engine.pv_len[0] < engine.cur_depth) { // Fall back to TT if no PV
-            dump_tt_pv();
-        }
-        putchar('\n');
+        engine_depth_log(score, time_ms);
 
         // Мягкий лимит по времени
         if (engine.time_budget != 0 && time_ms > engine.time_budget * ENGINE_TIME_SOFT_LIM)
