@@ -11,3 +11,4 @@ typedef uint64_t zhash_t ;
 void zobrist_generate_keys();
 zhash_t zobrist_compute(position_t *pos);
 void zobrist_update(position_t *pos, move_t *move);
+void zobrist_null_update(position_t *pos);

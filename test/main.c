@@ -20,7 +20,7 @@ int main(void)
     for (int i = 0; i <= perf_count; ++i)
     {
         t[i] = (double)logs.total[i] / n;
-        if (i <= 7) total += t[i];        // !!!CAREFUL FILTER
+        if (i <= 8) total += t[i];        // !!!CAREFUL FILTER
     }
     for (int i = 0; i <= perf_count; ++i)
     {

@@ -183,11 +183,11 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Количество сделанных полуходов
-    pos->flags.ply = 0;
+    pos->flags.halfmoves = 0;
     char c = advance();
     if (is_digit(c)) {
         int ply_count = atoi(reader.str + reader.pos); // TODO: сделать лучше
-        pos->flags.ply = ply_count;
+        pos->flags.halfmoves = ply_count;
     }
 
     // Zobrist

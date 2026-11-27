@@ -207,3 +207,13 @@ void zobrist_update(position_t *pos, move_t *move) {
     
     position_hash_push(pos, hash);
 }
+
+void zobrist_null_update(position_t *pos) {
+    zhash_t hash = position_hash_peek(pos);
+
+    // change side
+    hash ^= zobrist_side[is_white_move(pos)];   // delete
+    hash ^= zobrist_side[!is_white_move(pos)];  // add
+
+    position_hash_push(pos, hash);
+}

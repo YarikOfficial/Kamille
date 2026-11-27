@@ -5,7 +5,7 @@
 
 #include <stdio.h>
 
-#define MOVE_BUFFER_LIMIT 256
+#define MOVES_MAX 256
 
 typedef struct move_vector_s {
     move_t *array;

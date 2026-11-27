@@ -55,12 +55,12 @@ typedef struct engine_s {
     uint64_t time_budget;
 
     // Principle Variation
-    move_t pv[MOVE_BUFFER_LIMIT][MOVE_BUFFER_LIMIT];
-    size_t pv_len[MOVE_BUFFER_LIMIT];
+    move_t pv[MOVES_MAX][MOVES_MAX];
+    size_t pv_len[MOVES_MAX];
 
     // Killer moves
-    move_t killers[MOVE_BUFFER_LIMIT][ENGINE_KILLER_LIMIT];
-    size_t killer_count[MOVE_BUFFER_LIMIT];
+    move_t killers[MOVES_MAX][ENGINE_KILLER_LIMIT];
+    size_t killer_count[MOVES_MAX];
 } engine_t;
 
 void tt_reset();

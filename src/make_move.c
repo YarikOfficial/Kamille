@@ -118,10 +118,10 @@ static void promote(position_t *pos, move_t *move)
 
 static void ply_count(position_t *pos, move_t *move)
 {
-    if (match_piece(move->piece, PIECE_PAWN)) pos->flags.ply = 0;
-    if (!match_piece(move->capture, PIECE_NONE)) pos->flags.ply = 0;
+    if (match_piece(move->piece, PIECE_PAWN)) pos->flags.halfmoves = 0;
+    if (!match_piece(move->capture, PIECE_NONE)) pos->flags.halfmoves = 0;
 
-    pos->flags.ply++;
+    pos->flags.halfmoves++;
 }
 
 void make_move(position_t *pos, move_t *move)
@@ -188,6 +188,23 @@ void unmake_move(position_t *pos, flags_t old_flags, move_t *move)
     unmove_piece(pos, move->from, move->to, move->piece, move->capture);
     uncastle(pos, move);
     unen_passant(pos, move);
+    pos->flags = old_flags;
+    position_hash_pop(pos);
+}
+
+void make_null_move(position_t *pos) {
+    // Хеш
+    zobrist_null_update(pos);
+    // Убираем старую цель взятия на проходе
+    pos->flags.ep_target.rank = -1;
+    pos->flags.ep_target.file = -1;
+    // Обновить счетчик полуходов
+    pos->flags.halfmoves++;
+    // Чередование игрока
+    pos->flags.side_to_move = -pos->flags.side_to_move;
+}
+
+void unmake_null_move(position_t *pos, flags_t old_flags) {
     pos->flags = old_flags;
     position_hash_pop(pos);
 }

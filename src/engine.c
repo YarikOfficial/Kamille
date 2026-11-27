@@ -72,7 +72,7 @@ void engine_search() {
 
         // Ищем лучший ход
         move_t iter_best = MOVE_NONE;
-        int score = negamax(&engine.pos, engine.cur_depth, alpha, beta, &iter_best);
+        int score = negamax(&engine.pos, alpha, beta, engine.cur_depth, 0, &iter_best);
         if (score == VALUE_STOP) break;
 
         // Aspiration Window

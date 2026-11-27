@@ -495,7 +495,7 @@ int generate_all(position_t *pos, move_t *moves)
 }
 
 int generate_legal(position_t *pos, move_t *moves) {
-    move_t all[MOVE_BUFFER_LIMIT];
+    move_t all[MOVES_MAX];
     int n = generate_all(pos, all);
 
     int move_count = 0;
@@ -513,7 +513,7 @@ int generate_legal(position_t *pos, move_t *moves) {
 }
 
 int generate_volatile(position_t *pos, move_t *moves) {
-    move_t all[MOVE_BUFFER_LIMIT];
+    move_t all[MOVES_MAX];
     int n = generate_all(pos, all);
 
     int move_count = 0;
