@@ -74,8 +74,9 @@ typedef struct flags_s{
 } flags_t;
 
 typedef struct position_s {
-    flags_t flags;
     int8_t board[BOARD_RANKS * BOARD_FILES];
+    uint64_t pieces[COLOR_COUNT][PIECE_COUNT];
+    flags_t flags;
 
     uint64_t hash_history[GAME_LENGTH_LIMIT];
     int hash_history_count;

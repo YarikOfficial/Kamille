@@ -20,25 +20,25 @@ int evaluate(position_t *pos) {
         switch (type(piece))
         {
         case PIECE_PAWN:
-            piece_value = VALUE_PAWN + pawn_pst[pst_rank(rank, color(piece))][file];
+            piece_value = VALUE_PAWN + pawn_mg_pst[pst_rank(rank, color(piece))][file];
             pawns[is_white(piece)][file]++;
             break;
         case PIECE_KNIGHT:
-            piece_value = VALUE_KNIGHT + knight_pst[pst_rank(rank, color(piece))][file];;
+            piece_value = VALUE_KNIGHT + knight_mg_pst[pst_rank(rank, color(piece))][file];;
             phase += VALUE_KNIGHT;
             break;
         case PIECE_BISHOP:
-            piece_value = VALUE_BISHOP + bishop_pst[pst_rank(rank, color(piece))][file];;
+            piece_value = VALUE_BISHOP + bishop_mg_pst[pst_rank(rank, color(piece))][file];;
             phase += VALUE_BISHOP;
             bishops[is_white(piece)]++;
             break;
         case PIECE_ROOK:
-            piece_value = VALUE_ROOK + rook_pst[pst_rank(rank, color(piece))][file];;
+            piece_value = VALUE_ROOK + rook_mg_pst[pst_rank(rank, color(piece))][file];;
             phase += VALUE_ROOK;
             rooks[is_white(piece)][file]++;
             break;
         case PIECE_QUEEN:
-            piece_value = VALUE_QUEEN + queen_pst[pst_rank(rank, color(piece))][file];;
+            piece_value = VALUE_QUEEN + queen_mg_pst[pst_rank(rank, color(piece))][file];;
             phase += VALUE_QUEEN;
             break;
         case PIECE_KING:

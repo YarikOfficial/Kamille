@@ -153,10 +153,6 @@ void engine_start() {
     engine.depth = ENGINE_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
-    // Генерируем хеш для позиции
-    engine.pos.hash_history_count = 0;
-    position_hash_push(&engine.pos, zobrist_compute(&engine.pos));
-
     // Создаем поток
     if (thrd_create(&engine.thread, engine_routine, NULL) != thrd_success)
         engine_error("failed to start a thread");

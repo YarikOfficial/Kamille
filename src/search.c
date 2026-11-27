@@ -1,6 +1,8 @@
 #include "search.h"
 #include "engine.h"
 #include "evaluate.h"
+#include "make_move.h"
+#include "position.h"
 #include "profile.h"
 #include "move_generator.h"
 #include "zobrist.h"
@@ -22,14 +24,14 @@ tt_entry_t tt_read(zhash_t hash) {
 }
 
 static void tt_write(zhash_t hash, int score, int depth, 
-                     move_t best_move, score_type_t score_type, uint32_t half_moves) {
+                     move_t best_move, score_type_t score_type, uint32_t ply) {
     tt_entry_t entry = {
         .hash = hash,
         .score = score,
         .depth = depth,
         .best_move = best_move,
         .score_type = score_type,
-        .half_moves = half_moves
+        .ply = ply
     };
     tt[hash & TT_MASK] = entry;
 }
@@ -37,9 +39,7 @@ static void tt_write(zhash_t hash, int score, int depth,
 bool is_entry_valid(tt_entry_t *entry, position_t *pos, uint32_t depth, int alpha, int beta) {
     if (entry->hash != position_hash_peek(pos)) return false;
     if (entry->depth < depth) return false;
-    if (pos->flags.ply >= 4 &&
-        entry->half_moves != 0 && 
-        entry->half_moves != pos->flags.ply) return false;
+    if (entry->ply != pos->flags.ply) return false;
 
     switch (entry->score_type) {
     case SCORE_LOWER:
@@ -61,10 +61,9 @@ static bool is_3rep(position_t *pos) {
     int pos_repeats = 0;
     zhash_t hash = position_hash_peek(pos);
 
-    for (uint32_t h = 2; h <= pos->flags.ply; h += 2) {
-        int idx = pos->hash_history_count - 1 - h;
+    for (int ply = 2; ply <= pos->flags.ply; ply += 2) {
+        int idx = pos->hash_history_count - 1 - ply;
         if (idx < 0) break;
-
         if (pos->hash_history[idx] == hash)
             pos_repeats++;
     }
@@ -73,15 +72,15 @@ static bool is_3rep(position_t *pos) {
     return false;
 }
 
+static bool is_50move(position_t *pos) {
+    return pos->flags.ply >= 100;
+}
+
 static bool is_draw(position_t *pos, int move_count) {
     // Правило 50 ходов
-    if (pos->flags.ply >= 100)
-        return true;
-
+    if (is_50move(pos)) return true;
     // Правило трех повторений
-    if (is_3rep(pos)) 
-        return true;
-
+    if (is_3rep(pos)) return true;
     // Пат
     if (move_count == 0 && !is_king_in_check(pos, side_to_move(pos)))
         return true;
@@ -89,14 +88,101 @@ static bool is_draw(position_t *pos, int move_count) {
     return false;
 }
 
+static void dump_search_tree(position_t *pos, int depth, int ply) {
+    if (ply == 0) puts("Search Tree:");
+    move_t moves[MOVE_BUFFER_LIMIT];
+    int move_count = generate_legal(pos, moves);
+
+    if (is_draw(pos, move_count)) {
+        printf(" Draw\n");
+        return;
+    }
+    if (is_mate(pos, move_count)) {
+        printf(" Mate\n");
+        return;
+    }
+    if (ply == depth) {
+        printf(" %d\n", evaluate(pos));
+        return;
+    }
+    for (int i = 0; i < move_count; ++i) {
+        flags_t old_flags = pos->flags;
+        make_move(pos, &moves[i]);
+
+        for (int j = 0; j < ply; ++j, putchar(' '));
+
+        print_move(&moves[i], "");
+        if (ply < depth - 1) putchar('\n');
+
+        dump_search_tree(pos, depth, ply + 1);
+
+        unmake_move(pos, old_flags, &moves[i]);
+    }
+    putchar('\n');
+}
+
+static bool any_draw_moves(position_t *pos) {
+    move_t moves[MOVE_BUFFER_LIMIT];
+    int move_count = generate_legal(pos, moves);
+    bool is_draw = false;
+    for (int i = 0; i < move_count && !is_draw; ++i) {
+        flags_t old_flags = pos->flags;
+        make_move(pos, &moves[i]);
+        is_draw = is_50move(pos) || is_3rep(pos);
+        unmake_move(pos, old_flags, &moves[i]);
+    }
+    return is_draw;
+}
+
+// Является ли ничьей по 50 ходам или 3 повторениям или по ответу оппонента
+static bool is_entry_draw(tt_entry_t *entry, position_t *pos) {
+    if (entry->score <= VALUE_DRAW) return false; // хуже не будет
+
+    flags_t old_flags = pos->flags;
+    make_move(pos, &entry->best_move);
+    bool is_draw = is_50move(pos) || is_3rep(pos) || any_draw_moves(pos);
+    unmake_move(pos, old_flags, &entry->best_move);
+
+    return is_draw;
+}
+
 // CAN ONLY IN MOVE ORDER
 static inline bool is_same_move(move_t *a, move_t *b) {
-    return match_square(a->from, b->from) &&
+    return match_piece(a->piece, b->piece) &&
+           match_piece(a->capture, b->capture) &&
+           match_square(a->from, b->from) &&
            match_square(a->to, b->to)     &&
            a->promote_to == b->promote_to;
 }
 
-static void move_order(move_t moves[], uint32_t priority[], int move_count, move_t *tt_best) {
+static inline int MVV_LVA(int value, piece_t victim, piece_t attacker) {
+  return value + (type(victim) - type(attacker));
+}
+
+piece_t get_smallest_attacker() {
+    return PIECE_NONE;
+}
+
+static bool SEE(move_t *move) {
+    int value = 0;   
+    piece_t piece = get_smallest_attacker();
+    if (!match_piece(piece, PIECE_NONE))
+    {
+        // capture
+        // recursion
+        // uncapture
+    }
+    return false;
+}
+
+static bool is_killer(move_t *move, int ply) {
+    for (size_t i = 0; i < ENGINE_KILLER_LIMIT; ++i)
+        if (is_same_move(move, &engine.killers[ply][i]))
+            return true;
+    return false;
+}
+
+static void move_order(move_t moves[], uint32_t priority[], int move_count, move_t *tt_best, int ply) {
     memset(priority, 0, move_count * sizeof(uint32_t));
 
     for (int m = 0; m < move_count; ++m) {
@@ -105,15 +191,18 @@ static void move_order(move_t moves[], uint32_t priority[], int move_count, move
         // Hash Move
         if (is_same_move(move, tt_best)) priority[m] += PRIORITY_TT_BEST;
         // Captures
-        if (is_move_capture(move))       priority[m] += PRIORITY_CAPTURE;
+        if (is_move_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
         // Promotions
-        if (match_piece(move->promote_to, PIECE_QUEEN)) priority[m] += PRIORITY_PROMOTE_Q;
+        if (match_piece(move->promote_to, PIECE_QUEEN))  priority[m] += PRIORITY_PROMOTE_Q;
         if (match_piece(move->promote_to, PIECE_KNIGHT)) priority[m] += PRIORITY_PROMOTE_N;
+        // SEE
+        if (SEE(move))       priority[m] += PRIORITY_SEE;
+        if (is_killer(move, ply)) priority[m] += PRIORITY_KILLER;
     }
 }
 
 static int find_priority_move(uint32_t priority[], int from, int move_count) {
-    int best = 0;
+    int best = from;
     for (int i = from; i < move_count; ++i)
         if (priority[i] > priority[best])
             best = i;
@@ -167,9 +256,17 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
     move_t moves[MOVE_BUFFER_LIMIT];
     int move_count = generate_volatile(pos, moves);
 
+    uint32_t priority[MOVE_BUFFER_LIMIT];
+    move_t move_none = MOVE_NONE;
+    move_order(moves, priority, move_count, &move_none, ply);
+
     // Проверяем дочерние узлы
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &moves[i];
+
+        int p = find_priority_move(priority, i, move_count);
+        swap_moves(&moves[i], &moves[p]);
+        swap_prio(&priority[i], &priority[p]);
 
         flags_t old_flags = pos->flags;
         make_move(pos, move);
@@ -246,7 +343,8 @@ int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return
 
     // Проверяем транспозиционную таблицу
     tt_entry_t tt_entry = tt_read(position_hash_peek(pos));
-    if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)) {
+    if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)
+            && !is_entry_draw(&tt_entry, pos)) {
         PROF_END(4);
         if (return_best) *return_best = tt_entry.best_move;
         return tt_entry.score;
@@ -260,7 +358,7 @@ int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return
         tt_entry.best_move = MOVE_NONE;
 
     uint32_t priority[MOVE_BUFFER_LIMIT];
-    move_order(moves, priority, move_count, &tt_entry.best_move);
+    move_order(moves, priority, move_count, &tt_entry.best_move, ply);
 
     PROF_END(5);
 
@@ -297,7 +395,11 @@ int negamax(position_t *pos, uint32_t depth, int alpha, int beta, move_t *return
             best_move = *move;
         }
 
-        if (score >= beta) break; // Нашли лучше чем позволяют
+        if (score >= beta) {
+            engine.killers[ply][engine.killer_count[ply]] = best_move; // Killer moves
+            engine.killer_count[ply] = (engine.killer_count[ply] + 1) % ENGINE_KILLER_LIMIT;
+            break; // Нашли лучше чем позволяют (Beta cutoff)
+        }
         if (score > alpha) {
             alpha = score;        // Нашли лучше чем дано
             update_pv(ply, move); // Principle Variation

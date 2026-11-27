@@ -12,16 +12,15 @@
 
 #define ENGINE_DEFAULT_DEPTH 12
 #define ENGINE_QUIESCENCE_DEPTH 16
+
 #define ENGINE_CHECK_TIME_NODES 2048
 #define ENGINE_TIME_SOFT_LIM 0.5f 
+
 #define ENGINE_AW_WIDTH 20
 #define ENGINE_AW_MISS 100
 #define ENGINE_AW_DEPTH 5
 
-#define PRIORITY_CAPTURE 1000
-#define PRIORITY_TT_BEST 3000
-#define PRIORITY_PROMOTE_Q 2000
-#define PRIORITY_PROMOTE_N 500
+#define ENGINE_KILLER_LIMIT 3
 
 #define TT_SIZE (1 << 20)
 #define TT_MASK (TT_SIZE - 1)
@@ -33,17 +32,21 @@ typedef enum ENGINE_STATUS : uint8_t {
 } engine_status_t;
 
 typedef struct engine_s {
+    // Engine
     thrd_t thread;
 
     _Atomic engine_status_t status;
     _Atomic bool stopping;
 
+    // Tree
     uint32_t depth;
     uint32_t cur_depth;
     uint64_t nodes;
 
+    // Position
     position_t pos;
 
+    // Time management
     uint64_t wtime, winc;
     uint64_t btime, binc;
     uint64_t movestogo;
@@ -51,8 +54,13 @@ typedef struct engine_s {
     uint64_t start_time;
     uint64_t time_budget;
 
+    // Principle Variation
     move_t pv[MOVE_BUFFER_LIMIT][MOVE_BUFFER_LIMIT];
     size_t pv_len[MOVE_BUFFER_LIMIT];
+
+    // Killer moves
+    move_t killers[MOVE_BUFFER_LIMIT][ENGINE_KILLER_LIMIT];
+    size_t killer_count[MOVE_BUFFER_LIMIT];
 } engine_t;
 
 void tt_reset();

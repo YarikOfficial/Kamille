@@ -75,7 +75,6 @@ void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
     memset(pos->board, PIECE_NONE, BOARD_RANKS * BOARD_FILES);
-    pos->hash_history_count = 0;
 
     pos->kings[0] = BLACK_KING;
     pos->kings[1] = WHITE_KING;
@@ -191,5 +190,7 @@ void position_set_fen(position_t *pos, const char *fen) {
         pos->flags.ply = ply_count;
     }
 
-    zobrist_compute(pos);
+    // Zobrist
+    pos->hash_history_count = 0;
+    position_hash_push(pos, zobrist_compute(pos));
 }
