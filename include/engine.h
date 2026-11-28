@@ -1,27 +1,14 @@
 #pragma once
 
-#include "make_move.h"
-#include "move_generator.h"
+#include "position.h"
 
 #include <stdio.h>
 #include <stdint.h>
 #include <threads.h>
-#include <stdarg.h>
-
-#define ENGINE_DEFAULT_DEPTH 12
-#define ENGINE_QUIESCENCE_DEPTH 16
-
-#define ENGINE_CHECK_TIME_NODES 2048
-#define ENGINE_TIME_SOFT_LIM 0.5f 
 
 #define ENGINE_AW_WIDTH 20
 #define ENGINE_AW_MISS 100
 #define ENGINE_AW_DEPTH 5
-
-#define ENGINE_KILLER_LIMIT 3
-
-#define TT_SIZE (1 << 20)
-#define TT_MASK (TT_SIZE - 1)
 
 typedef enum ENGINE_STATUS : uint8_t { 
     ENGINE_INACTIVE, 
@@ -30,35 +17,22 @@ typedef enum ENGINE_STATUS : uint8_t {
 } engine_status_t;
 
 typedef struct engine_s {
-    // Engine
+    // Engine Management
     thrd_t thread;
-
     _Atomic engine_status_t status;
     _Atomic bool stopping;
 
-    // Tree
-    uint32_t depth;
-    uint32_t cur_depth;
-    uint64_t nodes;
-
     // Position
     position_t pos;
+
+    // Search Management
+    uint32_t depth;
 
     // Time management
     uint64_t wtime, winc;
     uint64_t btime, binc;
     uint64_t movestogo;
-
     uint64_t start_time;
-    uint64_t time_budget;
-
-    // Principle Variation
-    move_t pv[MOVES_MAX][MOVES_MAX];
-    size_t pv_len[MOVES_MAX];
-
-    // Killer moves
-    move_t killers[MOVES_MAX][ENGINE_KILLER_LIMIT];
-    size_t killer_count[MOVES_MAX];
 } engine_t;
 
 void tt_reset();
@@ -74,11 +48,4 @@ void engine_set_depth(uint32_t depth);
 
 static inline void engine_error(const char *msg) {
     fprintf(stderr, "Engine error: %s\n", msg);
-}
-
-static inline uint64_t get_time_ms()
-{
-    struct timespec tc;
-    timespec_get(&tc, TIME_UTC);
-    return (uint64_t)tc.tv_sec * 1000ULL + (uint64_t)tc.tv_nsec / 1000000ULL;
 }

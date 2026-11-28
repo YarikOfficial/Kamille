@@ -1,11 +1,11 @@
 #include "search.h"
-#include "engine.h"
 #include "evaluate.h"
 #include "make_move.h"
 #include "position.h"
 #include "profile.h"
 #include "move_generator.h"
 #include "zobrist.h"
+#include "engine.h"
 
 #include <string.h>
 
@@ -188,14 +188,14 @@ static bool SEE(move_t *move) {
     return false;
 }
 
-static bool is_killer(move_t *move, int ply) {
-    for (size_t i = 0; i < ENGINE_KILLER_LIMIT; ++i)
-        if (is_same_move(move, &engine.killers[ply][i]))
+static bool is_killer(search_t *search, move_t *move, int ply) {
+    for (size_t i = 0; i < SEARCH_KILLER_LIMIT; ++i)
+        if (is_same_move(move, &search->killers[ply][i]))
             return true;
     return false;
 }
 
-static void move_order(move_t moves[], uint32_t priority[], int move_count, move_t *tt_best, int ply) {
+static void move_order(search_t *search, move_t moves[], uint32_t priority[], int move_count, move_t *tt_best, int ply) {
     memset(priority, 0, move_count * sizeof(uint32_t));
 
     for (int m = 0; m < move_count; ++m) {
@@ -210,7 +210,7 @@ static void move_order(move_t moves[], uint32_t priority[], int move_count, move
         if (match_piece(move->promote_to, PIECE_KNIGHT)) priority[m] += PRIORITY_PROMOTE_N;
         // SEE
         if (SEE(move))       priority[m] += PRIORITY_SEE;
-        if (is_killer(move, ply)) priority[m] += PRIORITY_KILLER;
+        if (is_killer(search, move, ply)) priority[m] += PRIORITY_KILLER;
     }
 }
 
@@ -234,31 +234,49 @@ static inline void swap_prio(uint32_t *a, uint32_t *b) {
     *b = t;
 }
 
-bool has_enough_time() {
-    if (engine.time_budget == 0) return true;
+static bool has_non_pawns(position_t *pos, color_t side) {
+    for (int f = 0; f < BOARD_FILES; ++f) {
+    for (int r = 0; r < BOARD_RANKS; ++r) {
+        if (is_empty_rf(pos, r, f)) continue;
+        piece_t piece = get_piece(pos, (square_t){r,f});
+        if (!match_piece(piece, PIECE_PAWN)) return true;
+    }}
+    return false;
+}
+
+static bool can_null_move_prune(position_t *pos, int beta, int ply, int depth, bool in_check) {
+    return ply > 0 
+        && depth >= 3 
+        && !in_check 
+        && (is_white_move(pos) ? evaluate(pos) : -evaluate(pos)) >= beta
+        && has_non_pawns(pos, side_to_move(pos));
+}
+
+bool has_enough_time(search_t *search) {
+    if (search->time_budget == 0) return true;
 
     uint64_t cur_time = get_time_ms();
     uint64_t time_spent = cur_time - engine.start_time;
 
-    return time_spent < engine.time_budget;
+    return time_spent < search->time_budget;
 }
 
-static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
+static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha, int beta) {
     if (engine.stopping) return VALUE_STOP;
 
-    if (ply > ENGINE_QUIESCENCE_DEPTH)
+    if (ply > SEARCH_QUIESCENCE_DEPTH)
         return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
 
     // Достаточно ли времени?
-    if (engine.cur_depth > 1
-            && engine.nodes % ENGINE_CHECK_TIME_NODES == 0 
-            && !has_enough_time()) {
+    if (search->cur_depth > 1
+            && search->nodes % SEARCH_CHECK_TIME_NODES == 0 
+            && !has_enough_time(search)) {
         engine.stopping = true;
         return VALUE_STOP;
     }
 
     // Считаем узлы
-    engine.nodes++;
+    search->nodes++;
 
     // Эта позиция
     int max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
@@ -271,7 +289,7 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
 
     uint32_t priority[MOVES_MAX];
     move_t move_none = MOVE_NONE;
-    move_order(moves, priority, move_count, &move_none, ply);
+    move_order(search, moves, priority, move_count, &move_none, ply);
 
     // Проверяем дочерние узлы
     for (int i = 0; i < move_count; ++i) {
@@ -283,7 +301,7 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
 
         flags_t old_flags = pos->flags;
         make_move(pos, move);
-        int score = -quiescence(pos, ply + 1, -beta, -alpha);
+        int score = -quiescence(search, pos, ply + 1, -beta, -alpha);
         unmake_move(pos, old_flags, move);
 
         if (engine.stopping) return VALUE_STOP;
@@ -296,30 +314,30 @@ static int quiescence(position_t *pos, uint32_t ply, int alpha, int beta) {
     return max_score;
 }
 
-static void update_pv(int ply, move_t *move) {
-    engine.pv[ply][0] = *move;
-    memcpy(&engine.pv[ply][1], &engine.pv[ply + 1][0], engine.pv_len[ply + 1] * sizeof(move_t));
-    engine.pv_len[ply] = engine.pv_len[ply + 1] + 1;
+static void update_pv(search_t *search, int ply, move_t *move) {
+    search->pv[ply][0] = *move;
+    memcpy(&search->pv[ply][1], &search->pv[ply + 1][0], search->pv_len[ply + 1] * sizeof(move_t));
+    search->pv_len[ply] = search->pv_len[ply + 1] + 1;
 }
 
-int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_t *return_best) {
+int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t depth, int ply) {
     if (engine.stopping) return VALUE_STOP;
     if (ply >= MOVES_MAX) return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
 
-    engine.pv_len[ply] = 0;
+    search->pv_len[ply] = 0;
 
     PROF_START(0, "Time Check");
 
     // Достаточно ли времени?
-    if (engine.cur_depth > 1
-            && engine.nodes % ENGINE_CHECK_TIME_NODES == 0
-            && !has_enough_time()) {
+    if (search->cur_depth > 1
+            && search->nodes % SEARCH_CHECK_TIME_NODES == 0
+            && !has_enough_time(search)) {
         engine.stopping = true;
         return VALUE_STOP;
     }
 
     // Считаем узлы
-    engine.nodes++;
+    search->nodes++;
 
     PROF_END(0);
     PROF_START(2, "Mate Draw");
@@ -336,7 +354,7 @@ int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_
     if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)
             && !is_entry_draw(&tt_entry, pos)) {
         PROF_END(4);
-        if (return_best) *return_best = tt_entry.best_move;
+        if (ply == 0) search->best = tt_entry.best_move;
         return relative_eval(&tt_entry, ply);
     }
 
@@ -345,11 +363,11 @@ int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_
 
     // Отсечение нулевым ходом
     bool in_check = is_king_in_check(pos, side_to_move(pos));
-    if (ply > 0 && depth >= 3 && !in_check && (is_white_move(pos) ? evaluate(pos) : -evaluate(pos)) >= beta) {
+    if (can_null_move_prune(pos, beta, ply, depth, in_check)) {
         flags_t old_flags = pos->flags;
         make_null_move(pos);
         int r = 2 + depth / 6;
-        int value = -negamax(pos, -beta, -beta + 1, depth - 1 - r, ply + 1, NULL);
+        int value = -negamax(search, pos, -beta, -beta + 1, depth - 1 - r, ply + 1);
         unmake_null_move(pos, old_flags);
 
         if (engine.stopping) return VALUE_STOP;
@@ -364,7 +382,7 @@ int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_
             depth = 1;
         else {
             PROF_START(3, "Quiescence");
-            int q = quiescence(pos, ply, alpha, beta);
+            int q = quiescence(search, pos, ply, alpha, beta);
             PROF_END(3);
             return q;
         }
@@ -398,7 +416,7 @@ int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_
         tt_entry.best_move = MOVE_NONE;
 
     uint32_t priority[MOVES_MAX];
-    move_order(moves, priority, move_count, &tt_entry.best_move, ply);
+    move_order(search, moves, priority, move_count, &tt_entry.best_move, ply);
 
     PROF_END(5);
 
@@ -421,7 +439,7 @@ int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_
         make_move(pos, move);
         PROF_END(7);
 
-        int score = -negamax(pos, -beta, -alpha, depth - 1, ply + 1, NULL);
+        int score = -negamax(search, pos, -beta, -alpha, depth - 1, ply + 1);
 
         PROF_START(7, "Make/Unmake");
         unmake_move(pos, old_flags, move);
@@ -437,14 +455,14 @@ int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_
 
         if (score >= beta) {
             if (match_piece(best_move.capture, PIECE_NONE)) {
-                engine.killers[ply][engine.killer_count[ply]] = best_move; // Killer moves
-                engine.killer_count[ply] = (engine.killer_count[ply] + 1) % ENGINE_KILLER_LIMIT;
+                search->killers[ply][search->killer_count[ply]] = best_move; // Killer moves
+                search->killer_count[ply] = (search->killer_count[ply] + 1) % SEARCH_KILLER_LIMIT;
             }
             break; // Нашли лучше чем позволяют (Beta cutoff)
         }
         if (score > alpha) {
             alpha = score;        // Нашли лучше чем дано
-            update_pv(ply, move); // Principle Variation
+            update_pv(search, ply, move); // Principle Variation
         }
     }
 
@@ -457,7 +475,7 @@ int negamax(position_t *pos, int alpha, int beta, uint32_t depth, int ply, move_
     else                            score_type = SCORE_EXACT; // Exact
 
     // Возвращаем лучший результат
-    if (return_best) *return_best = best_move;
+    if (ply == 0) search->best = best_move;
     tt_write(position_hash_peek(pos), max_score, depth, ply, best_move, score_type, pos->flags.halfmoves);
 
     PROF_END(8);

@@ -1,6 +1,4 @@
 #include <math.h>
-#include <position.h>
-#include <search.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -18,12 +16,12 @@
 
 engine_t engine;
 
-static void calc_time_budget()
+static void calc_time_budget(search_t *search)
 {
     bool white = is_white_move(&engine.pos);
 
     uint64_t time_limit = white ? engine.wtime : engine.btime;
-    if (time_limit == 0) { engine.time_budget = 0; return; }
+    if (time_limit == 0) { search->time_budget = 0; return; }
     uint64_t time_inc = white ? engine.winc : engine.binc;
 
     uint64_t moves_left = engine.movestogo != 0 ? engine.movestogo : 30;
@@ -37,15 +35,15 @@ static void calc_time_budget()
     if (time_budget > cap)  time_budget = cap;
     if (time_budget < 10)   time_budget = 10;
 
-    engine.time_budget = time_budget;
+    search->time_budget = time_budget;
 }
 
-static void dump_tt_pv() {
-    int depth = engine.cur_depth;
+static void dump_tt_pv(search_t *search) {
+    int depth = search->cur_depth;
     position_t t_pos = engine.pos;
     position_hash_push(&t_pos, zobrist_compute(&t_pos));
-    for (int i = 0; i < engine.pv_len[0]; ++i) {
-        make_move(&t_pos, &engine.pv[0][i]);
+    for (int i = 0; i < search->pv_len[0]; ++i) {
+        make_move(&t_pos, &search->pv[0][i]);
         depth--;
     }
     tt_entry_t t_entry = tt_read(position_hash_peek(&t_pos));
@@ -58,7 +56,7 @@ static void dump_tt_pv() {
     }
 }
 
-void print_score(int score) {
+static void print_score(int score) {
     if (score >= VALUE_MATE - MOVES_MAX) {
         int plies = VALUE_MATE - score;
         printf("score mate %d ", (plies + 1) / 2);
@@ -72,75 +70,73 @@ void print_score(int score) {
     }
 }
 
-void engine_depth_log(int score, uint64_t time_ms) {
-    uint64_t nps = time_ms > 0 ? (double)engine.nodes * 1000 / time_ms : 0;
-    printf("info depth %d ",    engine.cur_depth);
+static void engine_depth_log(search_t *search, int score, uint64_t time_ms) {
+    uint64_t nps = time_ms > 0 ? (double)search->nodes * 1000 / time_ms : 0;
+    printf("info depth %d ",    search->cur_depth);
     print_score(score);
-    printf("nodes %lu ",        engine.nodes);
+    printf("nodes %lu ",        search->nodes);
     printf("nps %lu ",          nps);
     printf("time %lu pv",       time_ms);
-    for (int d = 0; d < engine.pv_len[0] && d < engine.cur_depth; ++d) { // Вывод PV
-        print_move(&engine.pv[0][d], " ");
+    for (int d = 0; d < search->pv_len[0] && d < search->cur_depth; ++d) { // Вывод PV
+        print_move(&search->pv[0][d], " ");
     }
-    if (engine.pv_len[0] < engine.cur_depth) { // Fall back to TT if no PV
-        dump_tt_pv();
+    if (search->pv_len[0] < search->cur_depth) { // Fall back to TT if no PV
+        dump_tt_pv(search);
     }
     putchar('\n');
     fflush(stdout);
 }
 
 void engine_search() {
-    // Сколько времени выделить на ход
     engine.start_time = get_time_ms();
-    calc_time_budget();
+    // Объявляем поиск
+    search_t search = {};
+    calc_time_budget(&search);
 
+    // Aspiration Window
     int alpha = -VALUE_INFINITE;
     int beta = VALUE_INFINITE;
 
     // Итеративное углубление
     move_t best_move = MOVE_NONE;
-    for (engine.cur_depth = 1; engine.cur_depth <= engine.depth; ++engine.cur_depth) {
-        engine.nodes = 0;
+    for (search.cur_depth = 1; search.cur_depth <= engine.depth; ++search.cur_depth) {
+        search.nodes = 0;
 
         // Ищем лучший ход
-        move_t iter_best = MOVE_NONE;
-        int score = negamax(&engine.pos, alpha, beta, engine.cur_depth, 0, &iter_best);
+        int score = negamax(&search, &engine.pos, alpha, beta, search.cur_depth, 0);
         if (score == VALUE_STOP) break;
 
         // Aspiration Window
-        if (engine.cur_depth >= ENGINE_AW_DEPTH)
+        if (search.cur_depth >= ENGINE_AW_DEPTH)
         {
             if (score <= alpha) {
                 alpha -= ENGINE_AW_MISS;
-                engine.cur_depth--;
+                search.cur_depth--;
                 continue;
             }
             if (score >= beta) {
                 beta += ENGINE_AW_MISS;
-                engine.cur_depth--;
+                search.cur_depth--;
                 continue;
             }
             alpha = score - ENGINE_AW_WIDTH;
             beta = score + ENGINE_AW_WIDTH;
         }
 
-        // Лучший ход
-        best_move = iter_best;
-
         // Лог
         uint64_t time_ms = get_time_ms() - engine.start_time;
-        engine_depth_log(score, time_ms);
+        engine_depth_log(&search, score, time_ms);
 
         // Мягкий лимит по времени
-        if (engine.time_budget != 0 && time_ms > engine.time_budget * ENGINE_TIME_SOFT_LIM)
+        if (search.time_budget != 0 && time_ms > search.time_budget * SEARCH_TIME_SOFT_LIM)
             break;
     }
 
-    if (match_square(best_move.to, SQUARE_NONE)) {
+    if (match_square(search.best.to, SQUARE_NONE)) {
         engine_error("Couldn't find any moves");      
     }
     else {
-        println_move(&best_move, "bestmove ");
+        println_move(&search.best, "bestmove ");
         fflush(stdout);
     }
 }
@@ -173,7 +169,7 @@ void engine_start() {
     zobrist_generate_keys();
 
     // Устанавливаем дефолтную позицию
-    engine.depth = ENGINE_DEFAULT_DEPTH;
+    engine.depth = SEARCH_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
     // Создаем поток
