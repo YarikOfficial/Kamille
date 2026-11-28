@@ -139,8 +139,14 @@ int tok_to_num()
 {
     char *tok = strtok(NULL, UCI_INPUT_DELIM);    
     if (tok == NULL) {
-        uci_parse_error("Expected number after 'wtime'");
+        uci_parse_error("Expected number after token");
         return 0;
+    }
+    for (char *it = tok; *it != '\0'; it++) {
+        if (!is_digit(*it)) {
+            uci_parse_error("Token is not a number");
+            return 0;
+        }
     }
     return atoll(tok);;
 }
