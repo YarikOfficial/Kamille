@@ -38,7 +38,8 @@ typedef struct engine_s {
 void tt_reset();
 
 void engine_start();
-void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uint64_t movestogo);
+void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, 
+               uint64_t movestogo, uint64_t depth);
 void engine_stop();
 
 bool engine_is_ready();

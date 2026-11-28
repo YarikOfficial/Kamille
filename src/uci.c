@@ -1,4 +1,5 @@
 #include "position.h"
+#include "search.h"
 #include "string.h"
 #include "stdio.h"
 
@@ -137,7 +138,10 @@ void uci_position() {
 int tok_to_num()
 {
     char *tok = strtok(NULL, UCI_INPUT_DELIM);    
-    if (tok == NULL) uci_parse_error("Expected number after 'wtime'");
+    if (tok == NULL) {
+        uci_parse_error("Expected number after 'wtime'");
+        return 0;
+    }
     return atoll(tok);;
 }
 
@@ -147,6 +151,7 @@ void uci_go() {
     uint64_t wtime = 0, btime = 0;
     uint64_t winc  =  0, binc  =  0;
     uint64_t movestogo = 0;
+    uint64_t depth = SEARCH_DEFAULT_DEPTH;
     while ((opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL)
     {
         if (strcmp(opt, "wtime") == 0)
@@ -159,9 +164,11 @@ void uci_go() {
             binc = tok_to_num();
         else if (strcmp(opt, "movestogo") == 0)
             movestogo = tok_to_num();
+        else if (strcmp(opt, "depth") == 0)
+            depth = tok_to_num();
     }
 
-    engine_go(wtime, winc, btime, binc, movestogo);
+    engine_go(wtime, winc, btime, binc, movestogo, depth);
 }
 
 void uci_stop() {

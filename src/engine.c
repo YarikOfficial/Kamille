@@ -181,7 +181,7 @@ void engine_start() {
         thrd_yield();    
 }
 
-void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uint64_t movestogo) {
+void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uint64_t movestogo, uint64_t depth) {
     if (engine.status != ENGINE_WAITING) return;
 
     engine.wtime = wtime;
@@ -189,6 +189,7 @@ void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uin
     engine.btime = btime;
     engine.binc = binc;
     engine.movestogo = movestogo;
+    engine.depth = depth;
 
     engine.stopping = false;
     engine.status = ENGINE_SEARCHING;
