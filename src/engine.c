@@ -77,8 +77,8 @@ static void engine_depth_log(search_t *search, int score, uint64_t time_ms) {
     printf("nodes %lu ",        search->nodes);
     printf("nps %lu ",          nps);
     printf("time %lu pv",       time_ms);
-    for (int d = 0; d < search->pv_len[0] && d < search->cur_depth; ++d) { // Вывод PV
-        print_move(&search->pv[0][d], " ");
+    for (int ply = 0; ply < search->pv_len[0] && ply < search->cur_depth; ++ply) { // Вывод PV
+        print_move(&search->pv[0][ply], " ");
     }
     if (search->pv_len[0] < search->cur_depth) { // Fall back to TT if no PV
         dump_tt_pv(search);

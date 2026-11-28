@@ -354,7 +354,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)
             && !is_entry_draw(&tt_entry, pos)) {
         PROF_END(4);
-        if (ply == 0) search->best = tt_entry.best_move;
+        if (ply == 0 && !engine.stopping) search->best = tt_entry.best_move;
         return relative_eval(&tt_entry, ply);
     }
 
@@ -370,8 +370,14 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         int value = -negamax(search, pos, -beta, -beta + 1, depth - 1 - r, ply + 1);
         unmake_null_move(pos, old_flags);
 
-        if (engine.stopping) return VALUE_STOP;
-        if (value >= beta && abs(value) <= VALUE_MATE - MOVES_MAX) return value;
+        if (engine.stopping) { 
+            PROF_END(6);
+            return VALUE_STOP;
+        }
+        if (value >= beta && abs(value) <= VALUE_MATE - MOVES_MAX) {
+            PROF_END(6);
+            return value;
+        }
     }
 
     PROF_END(6);
@@ -475,7 +481,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     else                            score_type = SCORE_EXACT; // Exact
 
     // Возвращаем лучший результат
-    if (ply == 0) search->best = best_move;
+    if (ply == 0 && !engine.stopping && max_score > og_alpha) search->best = best_move;
     tt_write(position_hash_peek(pos), max_score, depth, ply, best_move, score_type, pos->flags.halfmoves);
 
     PROF_END(8);
