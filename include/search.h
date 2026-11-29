@@ -22,7 +22,7 @@
 
 #define SEARCH_KILLER_LIMIT 3
 
-#define TT_SIZE (1 << 20)
+#define TT_SIZE (1 << 22) // Баланс между размером и скоростью
 #define TT_MASK (TT_SIZE - 1)
 
 typedef enum SCORE_TYPE : uint8_t {

@@ -9,9 +9,9 @@ typedef struct move_s {
     square_t to;
     piece_t piece; // со знаком
     piece_t capture;
-    piece_t promote_to : 6;
-    bool castle : 1;
-    bool en_passant : 1;
+    piece_t promote_to;
+    bool castle;
+    bool en_passant;
 } move_t;
 
 #define MOVE_NONE (move_t){SQUARE_NONE, SQUARE_NONE, PIECE_NONE, PIECE_NONE, PIECE_NONE, false, false};
