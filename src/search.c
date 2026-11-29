@@ -60,7 +60,7 @@ int relative_eval(tt_entry_t *tt_entry, int ply) {
     int score = tt_entry->score;
     if (score >= VALUE_MATE - MOVES_MAX) score += d;
     if (score <= -(VALUE_MATE - MOVES_MAX)) score -= d;
-    return tt_entry->score;
+    return score;
 }
 
 static bool is_mate(position_t *pos, int move_count) {
