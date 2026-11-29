@@ -157,7 +157,7 @@ void uci_go() {
     uint64_t wtime = 0, btime = 0;
     uint64_t winc  =  0, binc  =  0;
     uint64_t movestogo = 0;
-    uint64_t depth = SEARCH_DEFAULT_DEPTH;
+    uint64_t depth = 0;
     while ((opt = strtok(NULL, UCI_INPUT_DELIM)) != NULL)
     {
         if (strcmp(opt, "wtime") == 0)

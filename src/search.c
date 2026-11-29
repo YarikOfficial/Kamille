@@ -278,7 +278,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
     // Считаем узлы
     search->nodes++;
 
-    // Эта позиция
+    // Отсекаем если уже хорошо (Stand-pat)
     int max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
     if (max_score >= beta) return max_score;
     if (max_score > alpha) alpha = max_score;
@@ -340,82 +340,85 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     search->nodes++;
 
     PROF_END(0);
-    PROF_START(2, "Mate Draw");
+    PROF_START(1, "Mate Draw");
     // Ничья
     if (is_50move(pos) || is_3rep(pos)) {
         PROF_END(2);
         return -VALUE_DRAW;
     }
-    PROF_END(2);
-    PROF_START(4, "TT lookup");
+    PROF_END(1);
+    PROF_START(2, "TT lookup");
 
     // Проверяем транспозиционную таблицу
     tt_entry_t tt_entry = tt_read(position_hash_peek(pos));
     if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)
             && !is_entry_draw(&tt_entry, pos)) {
-        PROF_END(4);
+        PROF_END(2);
         if (ply == 0 && !engine.stopping) search->best = tt_entry.best_move;
         return relative_eval(&tt_entry, ply);
     }
 
-    PROF_END(4);
-    PROF_START(6, "Null Move");
+    PROF_END(2);
+    PROF_START(3, "Null Move");
 
     // Отсечение нулевым ходом
     bool in_check = is_king_in_check(pos, side_to_move(pos));
     if (can_null_move_prune(pos, beta, ply, depth, in_check)) {
         flags_t old_flags = pos->flags;
         make_null_move(pos);
+
         int r = 2 + depth / 6;
         int value = -negamax(search, pos, -beta, -beta + 1, depth - 1 - r, ply + 1);
+
+        PROF_START(3, "Null Move");
         unmake_null_move(pos, old_flags);
 
         if (engine.stopping) { 
-            PROF_END(6);
+            PROF_END(3);
             return VALUE_STOP;
         }
         if (value >= beta && abs(value) <= VALUE_MATE - MOVES_MAX) {
-            PROF_END(6);
+            PROF_END(3);
             return value;
         }
     }
 
-    PROF_END(6);
+    PROF_END(3);
 
     // Лист
     if (depth == 0) {
         if (in_check) // Не заканчиваем поиск на шахе
             depth = 1;
         else {
-            PROF_START(3, "Quiescence");
+            PROF_START(4, "Quiescence");
             int q = quiescence(search, pos, ply, alpha, beta);
-            PROF_END(3);
+            PROF_END(4);
             return q;
         }
     }
 
-    PROF_START(1, "Move Generation");
+    PROF_START(5, "Move Generation");
 
     // Генерируем ходы
     move_t moves[MOVES_MAX];
     int move_count = generate_legal(pos, moves);
 
-    PROF_END(1);
-    PROF_START(2, "Mate Draw");
+    PROF_END(5);
+    PROF_START(1, "Mate Draw");
 
     // Мат
     if (is_mate(pos, move_count)) {
-        PROF_END(2);
+        PROF_END(1);
         return -(VALUE_MATE - ply);
     }
     // Ничья
     if (is_stalemate(pos, move_count)) {
-        PROF_END(2);
+        PROF_END(1);
         return -VALUE_DRAW;
     }
 
-    PROF_END(2);
-    PROF_START(5, "Move ordering");
+    PROF_END(1);
+    PROF_START(6, "Move ordering");
 
     // Определяем порядок ходов
     if (position_hash_peek(pos) != tt_entry.hash)
@@ -424,7 +427,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     uint32_t priority[MOVES_MAX];
     move_order(search, moves, priority, move_count, &tt_entry.best_move, ply);
 
-    PROF_END(5);
+    PROF_END(6);
 
     // Проверяем дочерние узлы
     int og_alpha = alpha;
@@ -432,11 +435,11 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     move_t best_move = MOVE_NONE;
     for (int i = 0; i < move_count; ++i) {
         // Выбираем приоритетный ход
-        PROF_START(5, "Move ordering");
+        PROF_START(6, "Move ordering");
         int p = find_priority_move(priority, i, move_count);
         swap_moves(&moves[i], &moves[p]);
         swap_prio(&priority[i], &priority[p]);
-        PROF_END(5);
+        PROF_END(6);
 
         move_t *move = &moves[i];
 

@@ -189,7 +189,7 @@ void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uin
     engine.btime = btime;
     engine.binc = binc;
     engine.movestogo = movestogo;
-    engine.depth = depth;
+    if (depth) engine.depth = depth;
 
     engine.stopping = false;
     engine.status = ENGINE_SEARCHING;
