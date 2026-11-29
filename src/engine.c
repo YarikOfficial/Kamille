@@ -18,6 +18,11 @@ engine_t engine;
 
 static void calc_time_budget(search_t *search)
 {
+    if (engine.movetime) {
+        search->time_budget = engine.movetime;
+        return;
+    }
+
     bool white = is_white_move(&engine.pos);
 
     uint64_t time_limit = white ? engine.wtime : engine.btime;
@@ -181,7 +186,8 @@ void engine_start() {
         thrd_yield();    
 }
 
-void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uint64_t movestogo, uint64_t depth) {
+void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, 
+               uint64_t movestogo, uint64_t depth, uint64_t movetime) {
     if (engine.status != ENGINE_WAITING) return;
 
     engine.wtime = wtime;
@@ -190,6 +196,7 @@ void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, uin
     engine.binc = binc;
     engine.movestogo = movestogo;
     if (depth) engine.depth = depth;
+    engine.movetime = movetime;
 
     engine.stopping = false;
     engine.status = ENGINE_SEARCHING;

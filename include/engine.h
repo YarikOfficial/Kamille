@@ -33,13 +33,14 @@ typedef struct engine_s {
     uint64_t btime, binc;
     uint64_t movestogo;
     uint64_t start_time;
+    uint64_t movetime;
 } engine_t;
 
 void tt_reset();
 
 void engine_start();
 void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, 
-               uint64_t movestogo, uint64_t depth);
+               uint64_t movestogo, uint64_t depth, uint64_t movetime);
 void engine_stop();
 
 bool engine_is_ready();
