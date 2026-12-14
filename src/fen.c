@@ -76,9 +76,6 @@ void position_set_fen(position_t *pos, const char *fen) {
 
     memset(pos->board, PIECE_NONE, BOARD_RANKS * BOARD_FILES);
 
-    pos->kings[0] = BLACK_KING;
-    pos->kings[1] = WHITE_KING;
-
     fen_reader_init(fen);
 
     int rank = BOARD_RANKS - 1;
@@ -88,7 +85,13 @@ void position_set_fen(position_t *pos, const char *fen) {
     {
         char c = advance();
         if (is_alpha(c)) {
-            set_piece(pos, (square_t){rank, file}, char_to_piece(c));
+            piece_t piece = char_to_piece(c);
+            square_t square = (square_t){rank, file};
+            set_piece(pos, square, piece);
+
+            if (match_piece(piece, PIECE_KING))
+                pos->kings[is_white(piece)] = square;
+
             file++;
         }
         else if(is_digit(c)) {
