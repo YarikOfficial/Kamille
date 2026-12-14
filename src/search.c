@@ -195,7 +195,7 @@ static bool is_killer(search_t *search, move_t *move, int ply) {
     return false;
 }
 
-static void move_order(search_t *search, move_t moves[], uint32_t priority[], int move_count, move_t *tt_best, int ply) {
+static void move_order(search_t *search, position_t *pos, move_t moves[], uint32_t priority[], int move_count, move_t *tt_best, int ply) {
     memset(priority, 0, move_count * sizeof(uint32_t));
 
     for (int m = 0; m < move_count; ++m) {
@@ -204,12 +204,16 @@ static void move_order(search_t *search, move_t moves[], uint32_t priority[], in
         // Hash Move
         if (is_same_move(move, tt_best)) priority[m] += PRIORITY_TT_BEST;
         // Captures
-        if (is_move_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
+        if (is_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
+        // History
+        uint64_t history = search->history[is_white_move(pos)][move->from.file][move->from.rank][move->to.file][move->to.rank];
+        if (!is_capture(move))      priority[m] += (float)history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
         // Promotions
         if (match_piece(move->promote_to, PIECE_QUEEN))  priority[m] += PRIORITY_PROMOTE_Q;
         if (match_piece(move->promote_to, PIECE_KNIGHT)) priority[m] += PRIORITY_PROMOTE_N;
         // SEE
         if (SEE(move))       priority[m] += PRIORITY_SEE;
+        // Killer
         if (is_killer(search, move, ply)) priority[m] += PRIORITY_KILLER;
     }
 }
@@ -289,7 +293,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
 
     uint32_t priority[MOVES_MAX];
     move_t move_none = MOVE_NONE;
-    move_order(search, moves, priority, move_count, &move_none, ply);
+    move_order(search, pos, moves, priority, move_count, &move_none, ply);
 
     // Проверяем дочерние узлы
     for (int i = 0; i < move_count; ++i) {
@@ -423,7 +427,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         tt_entry.best_move = MOVE_NONE;
 
     uint32_t priority[MOVES_MAX];
-    move_order(search, moves, priority, move_count, &tt_entry.best_move, ply);
+    move_order(search, pos, moves, priority, move_count, &tt_entry.best_move, ply);
 
     PROF_END(6);
 
@@ -461,9 +465,15 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         }
 
         if (score >= beta) {
-            if (match_piece(best_move.capture, PIECE_NONE) && !best_move.en_passant) {
-                search->killers[ply][search->killer_count[ply]] = best_move; // Killer moves
+            // Killer moves
+            if (is_capture(&best_move)) {
+                search->killers[ply][search->killer_count[ply]] = best_move; 
                 search->killer_count[ply] = (search->killer_count[ply] + 1) % SEARCH_KILLER_LIMIT;
+            }
+            else // History
+            {
+                search->history[is_white_move(pos)][best_move.from.file][best_move.from.rank]
+                                                   [best_move.to.file][best_move.to.rank] += depth * depth; 
             }
             break; // Нашли лучше чем позволяют (Beta cutoff)
         }

@@ -6,6 +6,7 @@
 
 #define BOARD_FILES 8
 #define BOARD_RANKS 8
+#define SQUARE_COUNT (BOARD_FILES * BOARD_RANKS)
 
 #define WHITE_KING (square_t){.rank = 0, .file = 4}
 #define BLACK_KING (square_t){.rank = 7, .file = 4}

@@ -461,7 +461,7 @@ int generate_all(position_t *pos, move_t *moves)
         if (!is_white_move(pos) && (is_white(piece))) continue;
 
         // Получаем возможные ходы
-        square_t targets[BOARD_FILES * BOARD_RANKS];
+        square_t targets[SQUARE_COUNT];
         int target_count = get_targets(pos, square, piece, targets);
 
         // Фильтруем ходы

@@ -17,8 +17,9 @@
 #define PRIORITY_PROMOTE_Q  5000
 #define PRIORITY_CAPTURE    3000 // +- MVV-LVA
 #define PRIORITY_KILLER     3000
-#define PRIORITY_PROMOTE_N  1500
 #define PRIORITY_SEE        2000
+#define PRIORITY_PROMOTE_N  1500
+#define PRIORITY_HISTORY    5
 
 #define SEARCH_KILLER_LIMIT 3
 
@@ -49,6 +50,9 @@ typedef struct search_s {
     // Killer moves
     move_t killers[MOVES_MAX][SEARCH_KILLER_LIMIT];
     size_t killer_count[MOVES_MAX];
+    
+    // History
+    uint32_t history[COLOR_COUNT][BOARD_FILES][BOARD_RANKS][BOARD_FILES][BOARD_RANKS];
 
     // Time Budget
     uint64_t time_budget;

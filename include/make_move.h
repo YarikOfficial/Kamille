@@ -22,6 +22,6 @@ void make_null_move(position_t *pos);
 void unmake_null_move(position_t *pos, flags_t old_flags);
 
 
-static inline bool is_move_capture(move_t *move) {
-    return !match_piece(move->capture, PIECE_NONE);
+static inline bool is_capture(move_t *move) {
+    return !match_piece(move->capture, PIECE_NONE) || move->en_passant;
 }

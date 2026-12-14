@@ -10,7 +10,7 @@
 #define ENGINE_AW_MISS 100
 #define ENGINE_AW_DEPTH 5
 
-#define ENGINE_VER "v1 «Newice»"
+#define ENGINE_VER "v2 «Legend»"
 
 typedef enum ENGINE_STATUS : uint8_t { 
     ENGINE_INACTIVE, 
