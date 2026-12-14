@@ -461,7 +461,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         }
 
         if (score >= beta) {
-            if (match_piece(best_move.capture, PIECE_NONE) || best_move.en_passant) {
+            if (match_piece(best_move.capture, PIECE_NONE) || !best_move.en_passant) {
                 search->killers[ply][search->killer_count[ply]] = best_move; // Killer moves
                 search->killer_count[ply] = (search->killer_count[ply] + 1) % SEARCH_KILLER_LIMIT;
             }
