@@ -5,8 +5,6 @@
 
 #include <stdio.h>
 
-#define MOVES_MAX 256
-
 typedef struct move_vector_s {
     move_t *array;
     int size;
