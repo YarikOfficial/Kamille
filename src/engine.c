@@ -31,9 +31,8 @@ static void calc_time_budget(search_t *search)
 
     uint64_t moves_left = engine.movestogo != 0 ? engine.movestogo : 30;
     uint64_t time_budget = time_limit / moves_left;
-    if (time_limit <= 1000)       time_budget += time_limit / 10;
-    else if (time_limit <= 3000)  time_budget += time_limit / 20;
-    else if (time_limit <= 10000) time_budget += time_limit / 30;
+    if (time_limit <= 1000)       time_budget += time_limit / 15;
+    else if (time_limit <= 3000)  time_budget += time_limit / 30;
     time_budget += time_inc;
     
     uint64_t cap = time_limit / 2;
@@ -131,6 +130,9 @@ void engine_search() {
         // Лог
         uint64_t time_ms = get_time_ms() - engine.start_time;
         engine_depth_log(&search, score, time_ms);
+
+        // Нашли мат
+        if (abs(score) >= VALUE_MATE - MOVES_MAX) break;
 
         // Мягкий лимит по времени
         if (search.time_budget != 0 && time_ms > search.time_budget * SEARCH_TIME_SOFT_LIM)
