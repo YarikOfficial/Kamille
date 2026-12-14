@@ -85,9 +85,9 @@ static void engine_depth_log(search_t *search, int score, uint64_t time_ms) {
     for (int ply = 0; ply < search->pv_len[0] && ply < search->cur_depth; ++ply) { // Вывод PV
         print_move(&search->pv[0][ply], " ");
     }
-    if (search->pv_len[0] < search->cur_depth) { // Fall back to TT if no PV
-        dump_tt_pv(search);
-    }
+    // if (search->pv_len[0] < search->cur_depth) { // Fall back to TT if no PV
+    //     dump_tt_pv(search);
+    // }
     putchar('\n');
     fflush(stdout);
 }
@@ -149,8 +149,6 @@ void engine_search() {
 int engine_routine(void *arg) {
     (void)arg;
 
-    engine.status = ENGINE_WAITING;
-
     while (engine.status != ENGINE_INACTIVE) {
         if (engine.status == ENGINE_SEARCHING) {
             engine_search();
@@ -177,13 +175,11 @@ void engine_start() {
     engine.depth = SEARCH_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
+    engine.status = ENGINE_WAITING;
+
     // Создаем поток
     if (thrd_create(&engine.thread, engine_routine, NULL) != thrd_success)
         engine_error("failed to start a thread");
-
-    // Ждем начала потока
-    while (engine.status != ENGINE_WAITING)
-        thrd_yield();    
 }
 
 void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc, 
