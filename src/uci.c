@@ -47,7 +47,7 @@ void uci_quit() {
 }
 
 void uci_uci() {
-    puts("id name Kamille");
+    puts("id name Kamille "ENGINE_VER);
     puts("id author Yarik and Kris");
     puts("uciok");
     fflush(stdout);

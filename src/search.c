@@ -253,6 +253,8 @@ static bool can_null_move_prune(position_t *pos, int beta, int ply, int depth, b
 }
 
 bool has_enough_time(search_t *search) {
+    if ((search->time_budget > SEARCH_CHECK_LOW_LIMIT) && (search->nodes % SEARCH_CHECK_TIME_NODES != 0)) return true;
+    if (search->cur_depth == 1) return true;
     if (search->time_budget == 0) return true;
 
     uint64_t cur_time = get_time_ms();
@@ -268,9 +270,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
         return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
 
     // Достаточно ли времени?
-    if (search->cur_depth > 1
-            && search->nodes % SEARCH_CHECK_TIME_NODES == 0 
-            && !has_enough_time(search)) {
+    if (!has_enough_time(search)) {
         engine.stopping = true;
         return VALUE_STOP;
     }
@@ -329,9 +329,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     PROF_START(0, "Time Check");
 
     // Достаточно ли времени?
-    if (search->cur_depth > 1
-            && search->nodes % SEARCH_CHECK_TIME_NODES == 0
-            && !has_enough_time(search)) {
+    if (!has_enough_time(search)) {
         engine.stopping = true;
         return VALUE_STOP;
     }

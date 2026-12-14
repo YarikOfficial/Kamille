@@ -34,7 +34,7 @@ static void calc_time_budget(search_t *search)
     if (time_limit <= 1000)       time_budget += time_limit / 10;
     else if (time_limit <= 3000)  time_budget += time_limit / 20;
     else if (time_limit <= 10000) time_budget += time_limit / 30;
-    time_budget += (time_inc * 3/4);
+    time_budget += time_inc;
     
     uint64_t cap = time_limit / 2;
     if (time_budget > cap)  time_budget = cap;
