@@ -31,13 +31,15 @@ static void calc_time_budget(search_t *search)
 
     uint64_t moves_left = engine.movestogo != 0 ? engine.movestogo : 30;
     uint64_t time_budget = time_limit / moves_left;
-    if (time_limit <= 1000)       time_budget += time_limit / 15;
+    if (time_limit <= 200)        time_budget += time_limit / 5;
+    else if (time_limit <= 1000)  time_budget += time_limit / 15;
     else if (time_limit <= 3000)  time_budget += time_limit / 30;
     time_budget += time_inc;
     
     uint64_t cap = time_limit / 2;
     if (time_budget > cap)  time_budget = cap;
-    if (time_budget < 10)   time_budget = 10;
+
+    if (time_budget == 0) time_budget = 1;
 
     search->time_budget = time_budget;
 }
