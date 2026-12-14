@@ -118,10 +118,11 @@ static void promote(position_t *pos, move_t *move)
 
 static void ply_count(position_t *pos, move_t *move)
 {
-    if (match_piece(move->piece, PIECE_PAWN)) pos->flags.halfmoves = 0;
-    if (!match_piece(move->capture, PIECE_NONE)) pos->flags.halfmoves = 0;
-
     pos->flags.halfmoves++;
+    // Пешка
+    if (match_piece(move->piece, PIECE_PAWN)) pos->flags.halfmoves = 0;
+    // Взятие
+    if (!match_piece(move->capture, PIECE_NONE) || move->en_passant) pos->flags.halfmoves = 0;
 }
 
 void make_move(position_t *pos, move_t *move)
