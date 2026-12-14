@@ -211,6 +211,9 @@ void zobrist_update(position_t *pos, move_t *move) {
 void zobrist_null_update(position_t *pos) {
     zhash_t hash = position_hash_peek(pos);
 
+    // remove en-passant
+    hash ^= zobrist_en_passant[pos->flags.ep_target.file]; // delete
+
     // change side
     hash ^= zobrist_side[is_white_move(pos)];   // delete
     hash ^= zobrist_side[!is_white_move(pos)];  // add

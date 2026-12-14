@@ -35,18 +35,13 @@ typedef struct tt_entry_s {
     move_t best_move;
     uint64_t hash;
     int score;
-    uint8_t halfmoves;
-    uint8_t depth;
-    uint8_t ply;
+    uint16_t halfmoves;
+    uint16_t depth;
+    uint16_t ply;
     score_type_t score_type;
 } tt_entry_t;
 
 typedef struct search_s {
-    // Tree
-    uint32_t cur_depth;
-    uint64_t nodes;
-    move_t best;
-
     // Principle Variation
     move_t pv[MOVES_MAX][MOVES_MAX];
     size_t pv_len[MOVES_MAX];
@@ -57,6 +52,11 @@ typedef struct search_s {
 
     // Time Budget
     uint64_t time_budget;
+
+    // Tree
+    uint64_t nodes;
+    move_t best;
+    uint16_t cur_depth;
 } search_t;
 
 int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t depth, int ply);

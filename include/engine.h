@@ -28,7 +28,7 @@ typedef struct engine_s {
     position_t pos;
 
     // Search Management
-    uint32_t depth;
+    uint16_t depth;
 
     // Time management
     uint64_t wtime, winc;
