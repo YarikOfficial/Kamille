@@ -58,8 +58,6 @@ void uci_newgame() {
 }
 
 void uci_isready() {
-    if (!engine_is_ready()) return;
-
     puts("readyok");
     fflush(stdout);
 }
