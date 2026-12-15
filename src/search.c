@@ -206,8 +206,8 @@ static void move_order(search_t *search, position_t *pos, move_t moves[], uint32
         // Captures
         if (is_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
         // History
-        uint64_t history = search->history[is_white_move(pos)][move->from.file][move->from.rank][move->to.file][move->to.rank];
-        if (!is_capture(move))      priority[m] += (float)history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
+        uint64_t history = search->history[is_white_move(pos)][move->from.rank][move->from.file][move->to.rank][move->to.file];
+        if (!is_capture(move))      priority[m] += history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
         // Promotions
         if (match_piece(move->promote_to, PIECE_QUEEN))  priority[m] += PRIORITY_PROMOTE_Q;
         if (match_piece(move->promote_to, PIECE_KNIGHT)) priority[m] += PRIORITY_PROMOTE_N;
@@ -474,15 +474,13 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
             update_pv(search, ply, move); // Principle Variation
         }
         if (score >= beta) { // Beta cutoff
-            // Killer moves
-            if (is_capture(&best_move)) {
-                search->killers[ply][search->killer_count[ply]] = best_move; 
+            if (!is_capture(move)) {
+                // Killer moves
+                search->killers[ply][search->killer_count[ply]] = *move; 
                 search->killer_count[ply] = (search->killer_count[ply] + 1) % SEARCH_KILLER_LIMIT;
-            }
-            else // History
-            {
-                search->history[is_white_move(pos)][best_move.from.file][best_move.from.rank]
-                                                   [best_move.to.file][best_move.to.rank] += depth * depth; 
+                // History
+                search->history[is_white_move(pos)][move->from.rank][move->from.file]
+                                                   [move->to.rank][move->to.file] += depth * depth; 
             }
             break; // Нашли лучше чем позволяют (Beta cutoff)
         }

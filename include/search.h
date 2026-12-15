@@ -21,10 +21,10 @@
 #define PRIORITY_TT_BEST    100000
 #define PRIORITY_PROMOTE_Q  5000
 #define PRIORITY_CAPTURE    3000 // +- MVV-LVA
-#define PRIORITY_KILLER     3000
+#define PRIORITY_KILLER     2000
 #define PRIORITY_SEE        2000
 #define PRIORITY_PROMOTE_N  1500
-#define PRIORITY_HISTORY    5
+#define PRIORITY_HISTORY    4
 
 #define TT_SIZE (1 << 22) // Баланс между размером и скоростью
 #define TT_MASK (TT_SIZE - 1)
@@ -55,7 +55,7 @@ typedef struct search_s {
     size_t killer_count[MOVES_MAX];
     
     // History
-    uint32_t history[COLOR_COUNT][BOARD_FILES][BOARD_RANKS][BOARD_FILES][BOARD_RANKS];
+    uint32_t history[COLOR_COUNT][BOARD_RANKS][BOARD_FILES][BOARD_RANKS][BOARD_FILES];
 
     // Time Budget
     uint64_t time_budget;
