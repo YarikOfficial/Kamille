@@ -450,7 +450,8 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         make_move(pos, move);
         PROF_END(7);
 
-        int score = -negamax(search, pos, -beta, -alpha, depth - 1, ply + 1);
+        int d = depth - 1;
+        int score = -negamax(search, pos, -beta, -alpha, d, ply + 1);
 
         PROF_START(7, "Make/Unmake");
         unmake_move(pos, old_flags, move);
@@ -464,7 +465,11 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
             best_move = *move;
         }
 
-        if (score >= beta) {
+        if (score > alpha) {
+            alpha = score;        // Нашли лучше чем дано
+            update_pv(search, ply, move); // Principle Variation
+        }
+        if (score >= beta) { // Beta cutoff
             // Killer moves
             if (is_capture(&best_move)) {
                 search->killers[ply][search->killer_count[ply]] = best_move; 
@@ -476,10 +481,6 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
                                                    [best_move.to.file][best_move.to.rank] += depth * depth; 
             }
             break; // Нашли лучше чем позволяют (Beta cutoff)
-        }
-        if (score > alpha) {
-            alpha = score;        // Нашли лучше чем дано
-            update_pv(search, ply, move); // Principle Variation
         }
     }
 
