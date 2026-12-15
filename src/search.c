@@ -450,8 +450,12 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         make_move(pos, move);
         PROF_END(7);
 
-        int d = depth - 1;
-        int score = -negamax(search, pos, -beta, -alpha, d, ply + 1);
+        bool is_late = i >= SEARCH_LMR_NMOVE && depth >= SEARCH_LMR_DEPTH;
+        int lmr = is_late ? engine.lmrTable[depth][i] : 0;
+        int score = -negamax(search, pos, -beta, -alpha, depth - 1 - lmr, ply + 1);
+        // Ход оказался лучше чем думали (Он улучшил альфу)
+        if (is_late && score > alpha)
+            score = -negamax(search, pos, -beta, -alpha, depth - 1, ply + 1);
 
         PROF_START(7, "Make/Unmake");
         unmake_move(pos, old_flags, move);

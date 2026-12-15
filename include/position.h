@@ -42,6 +42,7 @@
 #define PIECE_COUNT 7
 
 #define MOVES_MAX 512
+#define MOVES_IN_POS_MAX 256
 
 typedef enum : int8_t {
     COLOR_BLACK = -1,

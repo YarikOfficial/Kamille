@@ -77,10 +77,10 @@ static void print_score(int score) {
 }
 
 static void engine_depth_log(search_t *search, int score, uint64_t time_ms) {
-    uint64_t nps = time_ms > 0 ? (double)search->nodes * 1000 / time_ms : 0;
+    uint64_t nps = time_ms > 0 ? (double)engine.nodes * 1000 / time_ms : 0;
     printf("info depth %d ",    search->cur_depth);
     print_score(score);
-    printf("nodes %lu ",        search->nodes);
+    printf("nodes %lu ",        engine.nodes);
     printf("nps %lu ",          nps);
     printf("time %lu pv",       time_ms);
     for (int ply = 0; ply < search->pv_len[0] && ply < search->cur_depth; ++ply) { // Вывод PV
@@ -129,6 +129,9 @@ void engine_search() {
             beta = score + ENGINE_AW_WIDTH;
         }
 
+        // Аккумулируем узлы
+        engine.nodes += search.nodes;
+
         // Лог
         uint64_t time_ms = get_time_ms() - engine.start_time;
         engine_depth_log(&search, score, time_ms);
@@ -169,6 +172,16 @@ int engine_routine(void *arg) {
     return 0;
 }
 
+static void engine_init_lookup()
+{
+    for (int d = 1; d < engine.depth; ++d)
+    for (int m = 1; m < MOVES_IN_POS_MAX; ++m) {
+    {
+        // Чем дальше в очереди и раньше в поиске ход, тем больше урезаем
+        engine.lmrTable[d][m] = (double)0.99 + log(d) * log(m) / 3.14;
+    }}
+}
+
 void engine_start() {
     if (engine.status != ENGINE_INACTIVE) return;
 
@@ -178,6 +191,9 @@ void engine_start() {
     // Устанавливаем дефолтную позицию
     engine.depth = SEARCH_DEFAULT_DEPTH;
     position_set_fen(&engine.pos, FEN_STARTPOS);
+
+    // Инициализируем константы
+    engine_init_lookup();
 
     engine.status = ENGINE_WAITING;
 
@@ -218,4 +234,5 @@ position_t* engine_get_position() {
 
 void engine_set_depth(uint32_t depth) {
     engine.depth = depth;
+    engine_init_lookup();
 }

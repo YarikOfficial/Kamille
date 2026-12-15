@@ -10,7 +10,7 @@
 #define ENGINE_AW_MISS 100
 #define ENGINE_AW_DEPTH 5
 
-#define ENGINE_VER "v2 «Legend»"
+#define ENGINE_VER "v3 «Careless»"
 
 typedef enum ENGINE_STATUS : uint8_t { 
     ENGINE_INACTIVE, 
@@ -27,15 +27,19 @@ typedef struct engine_s {
     // Position
     position_t pos;
 
-    // Search Management
-    uint16_t depth;
-
     // Time management
     uint64_t wtime, winc;
     uint64_t btime, binc;
     uint64_t movestogo;
     uint64_t start_time;
     uint64_t movetime;
+
+    // Search Management
+    uint64_t nodes;
+    uint16_t depth;
+
+    // Lookup
+    uint32_t lmrTable[MOVES_MAX][MOVES_MAX];
 } engine_t;
 
 void tt_reset();
