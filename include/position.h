@@ -41,8 +41,8 @@
 #define COLOR_COUNT 2
 #define PIECE_COUNT 7
 
-#define MOVES_MAX 512
-#define MOVES_IN_POS_MAX 256
+#define GAME_MAX 18000
+#define MOVES_MAX 256
 
 typedef enum : int8_t {
     COLOR_BLACK = -1,
@@ -80,7 +80,7 @@ typedef struct position_s {
     uint64_t pieces[COLOR_COUNT][PIECE_COUNT];
     flags_t flags;
 
-    uint64_t hash_history[MOVES_MAX];
+    uint64_t hash_history[GAME_MAX];
     int hash_history_count;
 
     square_t kings[COLOR_COUNT];

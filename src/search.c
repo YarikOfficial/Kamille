@@ -58,8 +58,8 @@ bool is_entry_valid(tt_entry_t *entry, position_t *pos, uint32_t depth, int alph
 int relative_eval(tt_entry_t *tt_entry, int ply) {
     int d = (int)tt_entry->ply - ply;
     int score = tt_entry->score;
-    if (score >= VALUE_MATE - MOVES_MAX) score += d;
-    if (score <= -(VALUE_MATE - MOVES_MAX)) score -= d;
+    if (score >= VALUE_MATE - SEARCH_DEPTH_MAX) score += d;
+    if (score <= -(VALUE_MATE - SEARCH_DEPTH_MAX)) score -= d;
     return score;
 }
 
@@ -270,7 +270,7 @@ bool has_enough_time(search_t *search) {
 static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha, int beta) {
     if (engine.stopping) return VALUE_STOP;
 
-    if (ply > SEARCH_QUIESCENCE_DEPTH)
+    if (ply > SEARCH_QUIESCENCE_DEPTH_MAX)
         return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
 
     // Достаточно ли времени?
@@ -326,7 +326,7 @@ static void update_pv(search_t *search, int ply, move_t *move) {
 
 int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t depth, int ply) {
     if (engine.stopping) return VALUE_STOP;
-    if (ply >= MOVES_MAX) return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+    if (ply >= SEARCH_DEPTH_MAX) return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
 
     search->pv_len[ply] = 0;
 
@@ -379,7 +379,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
             PROF_END(3);
             return VALUE_STOP;
         }
-        if (value >= beta && abs(value) <= VALUE_MATE - MOVES_MAX) {
+        if (value >= beta && abs(value) <= VALUE_MATE - SEARCH_DEPTH_MAX) {
             PROF_END(3);
             return value;
         }

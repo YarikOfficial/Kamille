@@ -63,11 +63,11 @@ static void dump_tt_pv(search_t *search) {
 }
 
 static void print_score(int score) {
-    if (score >= VALUE_MATE - MOVES_MAX) {
+    if (score >= VALUE_MATE - SEARCH_DEPTH_MAX) {
         int plies = VALUE_MATE - score;
         printf("score mate %d ", (plies + 1) / 2);
     }
-    else if (score <= -(VALUE_MATE - MOVES_MAX)) {
+    else if (score <= -(VALUE_MATE - SEARCH_DEPTH_MAX)) {
         int plies = VALUE_MATE + score;
         printf("score mate %d ", -(plies / 2));
     }
@@ -137,7 +137,7 @@ void engine_search() {
         engine_depth_log(&search, score, time_ms);
 
         // Нашли мат
-        if (abs(score) >= VALUE_MATE - MOVES_MAX) break;
+        if (abs(score) >= VALUE_MATE - SEARCH_DEPTH_MAX) break;
 
         // Мягкий лимит по времени
         if (search.time_budget != 0 && time_ms > search.time_budget * SEARCH_TIME_SOFT_LIM)
@@ -174,8 +174,8 @@ int engine_routine(void *arg) {
 
 static void engine_init_lookup()
 {
-    for (int d = 1; d < engine.depth; ++d)
-    for (int m = 1; m < MOVES_IN_POS_MAX; ++m) {
+    for (int d = 1; d <= engine.depth; ++d)
+    for (int m = 1; m < MOVES_MAX; ++m) {
     {
         // Чем дальше в очереди и раньше в поиске ход, тем больше урезаем
         engine.lmrTable[d][m] = (double)0.99 + log(d) * log(m) / 3.14;
@@ -189,7 +189,7 @@ void engine_start() {
     zobrist_generate_keys();
 
     // Устанавливаем дефолтную позицию
-    engine.depth = SEARCH_DEFAULT_DEPTH;
+    engine.depth = SEARCH_DEPTH_MAX;
     position_set_fen(&engine.pos, FEN_STARTPOS);
 
     // Инициализируем константы

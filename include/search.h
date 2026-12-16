@@ -6,8 +6,8 @@
 #include "make_move.h"
 #include "zobrist.h"
 
-#define SEARCH_DEFAULT_DEPTH 20
-#define SEARCH_QUIESCENCE_DEPTH 16
+#define SEARCH_DEPTH_MAX 128
+#define SEARCH_QUIESCENCE_DEPTH_MAX 16
 
 #define SEARCH_CHECK_TIME_NODES 2048
 #define SEARCH_CHECK_LOW_LIMIT 100
@@ -47,12 +47,12 @@ typedef struct tt_entry_s {
 
 typedef struct search_s {
     // Principle Variation
-    move_t pv[MOVES_MAX][MOVES_MAX];
-    size_t pv_len[MOVES_MAX];
+    move_t pv[SEARCH_DEPTH_MAX][SEARCH_DEPTH_MAX];
+    size_t pv_len[SEARCH_DEPTH_MAX];
 
     // Killer moves
-    move_t killers[MOVES_MAX][SEARCH_KILLER_LIMIT];
-    size_t killer_count[MOVES_MAX];
+    move_t killers[SEARCH_DEPTH_MAX][SEARCH_KILLER_LIMIT];
+    size_t killer_count[SEARCH_DEPTH_MAX];
     
     // History
     uint32_t history[COLOR_COUNT][BOARD_RANKS][BOARD_FILES][BOARD_RANKS][BOARD_FILES];

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "position.h"
+#include "search.h"
 
 #include <stdio.h>
 #include <stdint.h>
@@ -39,7 +40,7 @@ typedef struct engine_s {
     uint16_t depth;
 
     // Lookup
-    uint32_t lmrTable[MOVES_MAX][MOVES_MAX];
+    uint32_t lmrTable[SEARCH_DEPTH_MAX+1][MOVES_MAX];
 } engine_t;
 
 void tt_reset();
