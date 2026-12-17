@@ -172,6 +172,9 @@ int engine_routine(void *arg) {
 
 static void engine_init_lookup()
 {
+    engine.lmrTable[0][0] = 0;
+    engine.lmrTable[0][1] = 0;
+    engine.lmrTable[1][0] = 0;
     for (int d = 1; d <= engine.depth; ++d)
     for (int m = 1; m < MOVES_MAX; ++m) {
     {

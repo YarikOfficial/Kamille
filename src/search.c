@@ -231,7 +231,7 @@ static bool has_non_pawns(position_t *pos, color_t side) {
     for (int r = 0; r < BOARD_RANKS; ++r) {
         if (is_empty_rf(pos, r, f)) continue;
         piece_t piece = get_piece(pos, (square_t){r,f});
-        if (!match_piece(piece, PIECE_PAWN)) return true;
+        if (!match_piece(piece, PIECE_PAWN) && !match_piece(piece, PIECE_KING)) return true;
     }}
     return false;
 }
@@ -256,6 +256,8 @@ bool has_enough_time(search_t *search) {
 }
 
 static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha, int beta) {
+    if (engine.stopping) return VALUE_STOP;
+
     // Достаточно ли времени?
     if (!has_enough_time(search)) {
         engine.stopping = true;
@@ -310,6 +312,8 @@ static void update_pv(search_t *search, int ply, move_t *move) {
 }
 
 int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t depth, int ply) {
+    if (engine.stopping) return VALUE_STOP;
+
     PSTART(0, "Time Check");
     // Достаточно ли времени?
     if (!has_enough_time(search)) {
@@ -426,12 +430,23 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         make_move(pos, move);
         PEND(7);
 
-        bool is_late = i >= LMR_NMOVE && depth >= LMR_DEPTH;
-        int lmr = is_late ? engine.lmrTable[depth][i] : 0;
-        int score = -negamax(search, pos, -beta, -alpha, depth - 1 - lmr, ply + 1);
-        // Ход оказался лучше чем думали (Он улучшил альфу)
-        if (is_late && score > alpha)
+        // Principle Variation Search
+        int score;
+        if (i == 0) {
             score = -negamax(search, pos, -beta, -alpha, depth - 1, ply + 1);
+        }
+        else {
+            // Late Move Reductions
+            int lmr = (depth >= LMR_DEPTH && !in_check) ? engine.lmrTable[depth][i] : 0;
+
+            score = -negamax(search, pos, -alpha - 1, -alpha, depth - 1 - lmr, ply + 1);
+            // Уменьшенный поиск улучшил
+            if (lmr > 0 && score > alpha) 
+                score = -negamax(search, pos, -alpha - 1, -alpha, depth - 1, ply + 1);
+            // Ход реально лучше чем думали
+            if (score > alpha && score < beta) 
+                score = -negamax(search, pos, -beta, -alpha, depth - 1, ply + 1);
+        }
 
         PSTART(7, "Make/Unmake");
         unmake_move(pos, old_flags, move);
