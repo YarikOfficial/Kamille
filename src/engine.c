@@ -126,6 +126,9 @@ void engine_search() {
             beta = score + AW_WIDTH;
         }
 
+        // Записываем новый лучший ход
+        best_move = search.best;
+
         // Аккумулируем узлы
         engine.nodes += search.nodes;
 
@@ -141,11 +144,11 @@ void engine_search() {
             break;
     }
 
-    if (match_square(search.best.to, SQUARE_NONE)) {
+    if (match_square(best_move.to, SQUARE_NONE)) {
         engine_error("Couldn't find any moves");      
     }
     else {
-        println_move(&search.best, "bestmove ");
+        println_move(&best_move, "bestmove ");
         fflush(stdout);
     }
 }
