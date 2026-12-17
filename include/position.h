@@ -26,7 +26,7 @@
 #define BLACK_KS_ROOK (square_t){.rank = 7, .file = 7}
 #define BLACK_QS_ROOK (square_t){.rank = 7, .file = 0}
 
-#define SQUARE_NONE (square_t){.rank = -1, .file = -1}
+#define SQUARE_NONE ((square_t){.rank = -1, .file = -1})
 
 #define WHITE_PAWN_PROMOTION_RANK 7
 #define BLACK_PAWN_PROMOTION_RANK 0

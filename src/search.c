@@ -148,16 +148,16 @@ static bool any_draw_moves(position_t *pos) {
 }
 
 // Является ли ничьей по 50 ходам или 3 повторениям или по ответу оппонента
-static bool is_entry_draw(tt_entry_t *entry, position_t *pos) {
-    if (entry->score <= VALUE_DRAW) return false; // хуже не будет
+// static bool is_entry_draw(tt_entry_t *entry, position_t *pos) {
+//     if (entry->score <= VALUE_DRAW) return false; // хуже не будет
 
-    flags_t old_flags = pos->flags;
-    make_move(pos, &entry->best_move);
-    bool is_draw = is_50move(pos) || is_3rep(pos) || any_draw_moves(pos);
-    unmake_move(pos, old_flags, &entry->best_move);
+//     flags_t old_flags = pos->flags;
+//     make_move(pos, &entry->best_move);
+//     bool is_draw = is_50move(pos) || is_3rep(pos) || any_draw_moves(pos);
+//     unmake_move(pos, old_flags, &entry->best_move);
 
-    return is_draw;
-}
+//     return is_draw;
+// }
 
 // CAN ONLY IN MOVE ORDER
 static inline bool is_same_move(move_t *a, move_t *b) {
@@ -195,14 +195,14 @@ static bool is_killer(search_t *search, move_t *move, int ply) {
     return false;
 }
 
-static void move_order(search_t *search, position_t *pos, move_t moves[], uint32_t priority[], int move_count, move_t *tt_best, int ply) {
+static void move_order(search_t *search, position_t *pos, move_t moves[], uint32_t priority[], int move_count, move_t *hash_move, int ply) {
     memset(priority, 0, move_count * sizeof(uint32_t));
 
     for (int m = 0; m < move_count; ++m) {
         move_t *move = &moves[m];
 
         // Hash Move
-        if (is_same_move(move, tt_best)) priority[m] += PRIORITY_TT_BEST;
+        if (is_same_move(move, hash_move)) priority[m] += PRIORITY_TT_BEST;
         // Captures
         if (is_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
         // History
@@ -353,8 +353,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
 
     // Проверяем транспозиционную таблицу
     tt_entry_t tt_entry = tt_read(position_hash_peek(pos));
-    if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)
-            && !is_entry_draw(&tt_entry, pos)) {
+    if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)) {
         PROF_END(2);
         if (ply == 0 && !engine.stopping) search->best = tt_entry.best_move;
         return relative_eval(&tt_entry, ply);
@@ -423,11 +422,10 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     PROF_START(6, "Move ordering");
 
     // Определяем порядок ходов
-    if (position_hash_peek(pos) != tt_entry.hash)
-        tt_entry.best_move = MOVE_NONE;
+    move_t hash_move = position_hash_peek(pos) == tt_entry.hash ? tt_entry.best_move : MOVE_NONE;
 
     uint32_t priority[MOVES_MAX];
-    move_order(search, pos, moves, priority, move_count, &tt_entry.best_move, ply);
+    move_order(search, pos, moves, priority, move_count, &hash_move, ply);
 
     PROF_END(6);
 
@@ -450,7 +448,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         make_move(pos, move);
         PROF_END(7);
 
-        bool is_late = i >= SEARCH_LMR_NMOVE && depth >= SEARCH_LMR_DEPTH;
+        bool is_late = i >= LMR_NMOVE && depth >= LMR_DEPTH;
         int lmr = is_late ? engine.lmrTable[depth][i] : 0;
         int score = -negamax(search, pos, -beta, -alpha, depth - 1 - lmr, ply + 1);
         // Ход оказался лучше чем думали (Он улучшил альфу)

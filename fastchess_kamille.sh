@@ -6,4 +6,4 @@ fastchess -engine cmd=./engines/Kamille_v2 name=Kamille_v2 \
           -rounds 250 -repeat -concurrency 14 \
           -pgnout file="./build/games.pgn" append=false \
           -output format=fastchess \
-          -log file=./build/fastchess.log level=info engine=true realtime=true append=false
+          -log file=./build/fastchess.log level=trace engine=true realtime=true append=false

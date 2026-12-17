@@ -8,7 +8,7 @@
 int main(void)
 {
     engine_start();
-    engine_set_depth(8);
+    engine_set_depth(15);
     uci_repl();
 
     uint64_t n = ticks_to_ms() * 1000;

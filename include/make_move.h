@@ -14,7 +14,7 @@ typedef struct move_s {
     bool en_passant;
 } move_t;
 
-#define MOVE_NONE (move_t){SQUARE_NONE, SQUARE_NONE, PIECE_NONE, PIECE_NONE, PIECE_NONE, false, false};
+#define MOVE_NONE ((move_t){SQUARE_NONE, SQUARE_NONE, PIECE_NONE, PIECE_NONE, PIECE_NONE, false, false})
 
 void make_move(position_t *pos, move_t *move);
 void unmake_move(position_t *pos, flags_t old_flags, move_t *move);

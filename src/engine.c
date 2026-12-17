@@ -211,7 +211,8 @@ void engine_go(uint64_t wtime, uint64_t winc, uint64_t btime, uint64_t binc,
     engine.btime = btime;
     engine.binc = binc;
     engine.movestogo = movestogo;
-    if (depth) engine.depth = depth;
+    engine.nodes = 0;
+    if (depth) engine.depth = depth > SEARCH_DEPTH_MAX ? SEARCH_DEPTH_MAX : depth;
     engine.movetime = movetime;
 
     engine.stopping = false;
