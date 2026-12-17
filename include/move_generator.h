@@ -22,4 +22,5 @@ void print_move_verbose(position_t *pos, move_t *move, const char* msg);
 static inline void println_move(move_t *move, const char* msg) {
     print_move(move, msg);
     putchar('\n');
+    fflush(stdout);
 }

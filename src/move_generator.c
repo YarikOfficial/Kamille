@@ -503,10 +503,10 @@ int generate_legal(position_t *pos, move_t *moves) {
     {
         move_t *move = &all[i];
 
-        PROF_START(12, "LEG - Legal Check");
+        PSTART(12, "LEG - Legal Check");
         if (is_move_legal(pos, move))
             moves[move_count++] = *move;
-        PROF_END(12);
+        PEND(12);
     }
     
     return move_count;

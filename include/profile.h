@@ -46,9 +46,9 @@ static inline void prof_time_end(size_t idx)
     logs.total[idx] += logs.tmp[idx];
 }
 
-  #define PROF_START(idx, name) prof_time_start(idx, name)
-  #define PROF_END(idx)   prof_time_end(idx)
+  #define PSTART(idx, name) prof_time_start(idx, name)
+  #define PEND(idx)   prof_time_end(idx)
 #else
-  #define PROF_START(idx, name) ((void)0)
-  #define PROF_END(idx) ((void)0)
+  #define PSTART(idx, name) ((void)0)
+  #define PEND(idx) ((void)0)
 #endif
