@@ -101,11 +101,15 @@ void engine_search() {
     int beta = VALUE_INFINITE;
 
     // Итеративное углубление
+    move_t best = MOVE_NONE;
     for (search.cur_depth = 1; search.cur_depth <= engine.depth; ++search.cur_depth) {
         search.nodes = 0;
 
         // Ищем лучший ход
         int score = negamax(&search, &engine.pos, alpha, beta, search.cur_depth, 0);
+        // Обновляем лучший ход
+        if (score > alpha && score < beta) best = search.best;
+        // Выходим по времени
         if (engine.stopping) break;
 
         // Aspiration Window
@@ -127,7 +131,6 @@ void engine_search() {
 
         // Аккумулируем узлы
         engine.nodes += search.nodes;
-
         // Лог
         uint64_t time_ms = get_time_ms() - engine.start_time;
         engine_depth_log(&search, score, time_ms);
@@ -140,12 +143,12 @@ void engine_search() {
             break;
     }
 
-    if (match_square(search.best.to, SQUARE_NONE)) {
+    if (match_square(best.to, SQUARE_NONE)) {
         engine_error("Couldn't find any moves");      
         return;
     }
 
-    println_move(&search.best, "bestmove ");
+    println_move(&best, "bestmove ");
 }
 
 int engine_routine(void *arg) {
