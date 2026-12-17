@@ -86,9 +86,6 @@ static void engine_depth_log(search_t *search, int score, uint64_t time_ms) {
     for (int ply = 0; ply < search->pv_len[0] && ply < search->cur_depth; ++ply) { // Вывод PV
         print_move(&search->pv[0][ply], " ");
     }
-    // if (search->pv_len[0] < search->cur_depth) { // Fall back to TT if no PV
-    //     dump_tt_pv(search);
-    // }
     putchar('\n');
     fflush(stdout);
 }
@@ -113,20 +110,20 @@ void engine_search() {
         if (score == VALUE_STOP) break;
 
         // Aspiration Window
-        if (search.cur_depth >= ENGINE_AW_DEPTH)
+        if (search.cur_depth >= AW_DEPTH)
         {
             if (score <= alpha) {
-                alpha -= ENGINE_AW_MISS;
+                alpha -= AW_MISS;
                 search.cur_depth--;
                 continue;
             }
             if (score >= beta) {
-                beta += ENGINE_AW_MISS;
+                beta += AW_MISS;
                 search.cur_depth--;
                 continue;
             }
-            alpha = score - ENGINE_AW_WIDTH;
-            beta = score + ENGINE_AW_WIDTH;
+            alpha = score - AW_WIDTH;
+            beta = score + AW_WIDTH;
         }
 
         // Аккумулируем узлы

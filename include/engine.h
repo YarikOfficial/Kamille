@@ -7,9 +7,9 @@
 #include <stdint.h>
 #include <threads.h>
 
-#define ENGINE_AW_WIDTH 20
-#define ENGINE_AW_MISS 100
-#define ENGINE_AW_DEPTH 5
+#define AW_WIDTH 20
+#define AW_MISS 100
+#define AW_DEPTH 5
 
 #define ENGINE_VER "v3 «Careless»"
 

@@ -147,18 +147,6 @@ static bool any_draw_moves(position_t *pos) {
     return is_draw;
 }
 
-// Является ли ничьей по 50 ходам или 3 повторениям или по ответу оппонента
-// static bool is_entry_draw(tt_entry_t *entry, position_t *pos) {
-//     if (entry->score <= VALUE_DRAW) return false; // хуже не будет
-
-//     flags_t old_flags = pos->flags;
-//     make_move(pos, &entry->best_move);
-//     bool is_draw = is_50move(pos) || is_3rep(pos) || any_draw_moves(pos);
-//     unmake_move(pos, old_flags, &entry->best_move);
-
-//     return is_draw;
-// }
-
 // CAN ONLY IN MOVE ORDER
 static inline bool is_same_move(move_t *a, move_t *b) {
     return match_piece(a->piece, b->piece) &&
