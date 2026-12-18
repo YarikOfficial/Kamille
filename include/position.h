@@ -84,12 +84,15 @@ typedef struct position_s {
 char piece_to_char(piece_t piece);
 
 // PIECES
-// static inline piece_t get_piece(position_t *pos, square_t square) {
-//     return pos->board[square.rank * BOARD_FILES + square.file];
-// }
-
 static inline int bit(square_t sq) {
     return sq.file + sq.rank * FILES;
+}
+
+static inline piece_t get_piece(position_t *pos, square_t square) {
+    for (int p = 0; p < PIECE_COUNT; ++p) {
+        if (pos->pieces[p] & (1ULL << bit(square))) return p;
+    }
+    return PIECE_NONE;
 }
 
 static inline void set_piece(position_t *pos, piece_t piece, square_t sq) {

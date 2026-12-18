@@ -170,10 +170,11 @@ void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
 
     if (move->en_passant) {
         int rank = move->to.rank + (is_white(move->piece) ? -1 : 1);
+        square_t target = (square_t){rank, move->to.file};
 
-        // piece_t captured = get_piece();
+        piece_t captured = get_piece(pos, target);
 
-        // *hash ^= zobrist_keys[bit((square_t){rank, move->to.file})][captured];
+        *hash ^= zobrist_keys[bit(target)][captured];
     }
 }
 
