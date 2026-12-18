@@ -68,10 +68,10 @@ static void update_en_passant_target(position_t *pos, move_t *move) {
     pos->flags.ep_target = SQUARE_NONE;
 
     // Создаем цель при двойном ходе
-    if (abs(to_rank(move->from) - to_rank(move->to)) == 2 && move->piece == WHITE_PAWN) {
+    if (abs(get_rank(move->from) - get_rank(move->to)) == 2 && move->piece == WHITE_PAWN) {
         pos->flags.ep_target = move->to - 1 * FILES;
     }
-    else if (abs(to_rank(move->from) - to_rank(move->to)) == 2 && move->piece == BLACK_PAWN) {
+    else if (abs(get_rank(move->from) - get_rank(move->to)) == 2 && move->piece == BLACK_PAWN) {
         pos->flags.ep_target = move->to + 1 * FILES;
     }
 }
@@ -87,8 +87,8 @@ static void en_passant(position_t *pos, move_t *move)
 static void promote(position_t *pos, move_t *move)
 {
     if (move->promote_to == PIECE_NONE) return;
-    if (to_rank(move->to) != RANK_WHITE_PROMOTION && is_white_move(pos)) return;
-    if (to_rank(move->to) != RANK_BLACK_PROMOTION && !is_white_move(pos)) return;
+    if (get_rank(move->to) != RANK_WHITE_PROMOTION && is_white_move(pos)) return;
+    if (get_rank(move->to) != RANK_BLACK_PROMOTION && !is_white_move(pos)) return;
 
     // ...
 }

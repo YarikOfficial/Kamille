@@ -173,7 +173,7 @@ static void move_order(search_t *search, position_t *pos, move_t moves[], uint32
         // Captures
         if (is_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
         // History
-        uint64_t history = search->history[is_white_move(pos)][move->from.rank][move->from.file][move->to.rank][move->to.file];
+        uint64_t history = search->history[is_white_move(pos)][move->from][move->to];
         if (!is_capture(move))      priority[m] += history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
         // Promotions
         if (move->promote_to == WHITE_QUEEN || move->promote_to == BLACK_QUEEN)  priority[m] += PRIORITY_PROMOTE_Q;
@@ -439,8 +439,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
                 search->killers[ply][search->killer_count[ply]] = *move; 
                 search->killer_count[ply] = (search->killer_count[ply] + 1) % SEARCH_KILLER_LIMIT;
                 // History
-                search->history[is_white_move(pos)][move->from.rank][move->from.file]
-                                                   [move->to.rank][move->to.file] += depth * depth; 
+                search->history[is_white_move(pos)][move->from][move->to] += depth * depth; 
             }
             break; // Нашли лучше чем позволяют (Beta cutoff)
         }

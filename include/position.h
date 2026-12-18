@@ -120,16 +120,16 @@ static inline bool has_non_pawns(position_t *pos, color_t side) {
 }
 
 // SQUARES
-static inline uint8_t to_rank(square_t square) {
-    return square % FILES;
-}
-
-static inline uint8_t to_file(square_t square) {
+static inline uint8_t get_rank(square_t square) {
     return square / FILES;
 }
 
+static inline uint8_t get_file(square_t square) {
+    return square % FILES;
+}
+
 static inline square_t to_square(uint8_t rank, uint8_t file) {
-    return rank + file * FILES;
+    return file + rank * FILES;
 }
 
 static inline bool is_square_attacked(position_t *pos, square_t square, color_t by_side) {

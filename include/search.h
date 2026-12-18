@@ -55,7 +55,7 @@ typedef struct search_s {
     size_t killer_count[SEARCH_DEPTH_MAX];
     
     // History
-    uint32_t history[COLOR_COUNT][RANKS][FILES][RANKS][FILES];
+    uint32_t history[COLOR_COUNT][RANKS * FILES][RANKS * FILES];
 
     // Time Budget
     uint64_t time_budget;

@@ -65,7 +65,7 @@ zhash_t zobrist_compute(position_t *pos) {
     // Эн пассант
     square_t ep = pos->flags.ep_target;
     if (ep != SQUARE_NONE)
-        hash ^= zobrist_en_passant[to_file(ep)];
+        hash ^= zobrist_en_passant[get_file(ep)];
 
     return hash;
 }
@@ -81,12 +81,12 @@ int calc_new_castle(move_t *move, int old_castle){
 
     // rook moved
     if (move->piece == WHITE_ROOK) {
-        if (to_file(move->from) == 0) new_castle &= ~8;
-        if (to_file(move->from) == 7) new_castle &= ~4;
+        if (get_file(move->from) == 0) new_castle &= ~8;
+        if (get_file(move->from) == 7) new_castle &= ~4;
     }
     if (move->piece == BLACK_ROOK) {
-        if (to_file(move->from) == 0) new_castle &= ~2;
-        if (to_file(move->from) == 7) new_castle &= ~1;
+        if (get_file(move->from) == 0) new_castle &= ~2;
+        if (get_file(move->from) == 7) new_castle &= ~1;
     }
 
     // rook captured
@@ -151,16 +151,16 @@ void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
     square_t ep = pos->flags.ep_target;
 
     if (ep != SQUARE_NONE)
-        *hash ^= zobrist_en_passant[to_file(ep)]; // delete
+        *hash ^= zobrist_en_passant[get_file(ep)]; // delete
 
     if ((move->piece == WHITE_PAWN || move->piece == BLACK_PAWN) 
-            && abs(to_rank(move->to) - to_rank(move->from)) == 2)
-        *hash ^= zobrist_en_passant[to_file(move->to)]; // add
+            && abs(get_rank(move->to) - get_rank(move->from)) == 2)
+        *hash ^= zobrist_en_passant[get_file(move->to)]; // add
 
 
     if (move->en_passant) {
-        int rank = to_rank(move->to) + (is_white(move->piece) ? -1 : 1);
-        square_t target = to_square(rank, to_file(move->to));
+        int rank = get_rank(move->to) + (is_white(move->piece) ? -1 : 1);
+        square_t target = to_square(rank, get_file(move->to));
 
         piece_t captured = get_piece(pos, target);
 
@@ -191,7 +191,8 @@ void zobrist_null_update(position_t *pos) {
     zhash_t hash = position_hash_peek(pos);
 
     // remove en-passant
-    hash ^= zobrist_en_passant[to_file(pos->flags.ep_target)]; // delete
+    if (pos->flags.ep_target != SQUARE_NONE)
+        hash ^= zobrist_en_passant[get_file(pos->flags.ep_target)]; // delete
 
     // change side
     hash ^= zobrist_side[is_white_move(pos)];   // delete

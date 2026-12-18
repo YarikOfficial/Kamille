@@ -33,7 +33,7 @@ static inline bool match_move(move_t *a, move_t *b) {
 
 // PRINTING
 static inline void print_square(square_t square) {
-    printf("%c%d", to_file(square) + 'a', to_rank(square) + 1);
+    printf("%c%d", get_file(square) + 'a', get_rank(square) + 1);
 }
 
 static inline void print_move(move_t *move, const char* msg) {
