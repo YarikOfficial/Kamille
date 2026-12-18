@@ -118,21 +118,21 @@ void uci_position() {
             square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
             square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
 
-            piece_t piece = get_piece(&pos, from);
-            piece_t capture = get_piece(&pos, to);
+            // piece_t piece = get_piece(&pos, from);
+            // piece_t capture = get_piece(&pos, to);
 
-            piece_t promote_to = strlen(move_opt) == 5 
-                                ? type(char_to_piece(move_opt[4])) * color(piece)
-                                : PIECE_NONE;
+            // piece_t promote_to = strlen(move_opt) == 5 
+            //                     ? type(char_to_piece(move_opt[4])) * color(piece)
+            //                     : PIECE_NONE;
             
             // move_t move = generate_move(&pos, from, to, piece, capture, promote_to);
-            bool castle = 0;
-            move_t move = (move_t){
-                from, to, piece, capture, promote_to, 
-                castle, match_square(to, pos.flags.ep_target)
-            };
+            // bool castle = 0;
+            // move_t move = (move_t){
+            //     from, to, piece, capture, promote_to, 
+            //     castle, match_square(to, pos.flags.ep_target)
+            // };
 
-            make_move(&pos, &move);
+            // make_move(&pos, &move);
         }
     }
 

@@ -104,10 +104,13 @@ void engine_search() {
     // Итеративное углубление
     move_t best = MOVE_NONE;
     for (search.cur_depth = 1; search.cur_depth <= engine.depth; ++search.cur_depth) {
+        search.best = MOVE_NONE;
         search.nodes = 0;
 
         // Ищем лучший ход
         int score = negamax(&search, &engine.pos, alpha, beta, search.cur_depth, 0);
+        // Не нашли ходов
+        if (match_move(&search.best, &MOVE_NONE)) { engine_error("Couldn't find any moves"); return; }
         // Обновляем лучший ход
         if (score > alpha && score < beta) best = search.best;
         // Выходим по времени
@@ -142,11 +145,6 @@ void engine_search() {
         // Мягкий лимит по времени
         if (search.time_budget != 0 && time_ms > search.time_budget * SEARCH_TIME_SOFT_LIM)
             break;
-    }
-
-    if (match_move(&best, &MOVE_NONE)) {
-        engine_error("Couldn't find any moves");      
-        return;
     }
 
     println_move(&best, "bestmove ");

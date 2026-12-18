@@ -49,7 +49,7 @@ zhash_t zobrist_compute(position_t *pos) {
 
     // Фигуры
     for (int p = 0; p < PIECE_COUNT; ++p) {
-        hash ^= zobrist_keys[bit][p];
+        // hash ^= zobrist_keys[bit][p];
     }
 
     // Сторона
@@ -171,9 +171,9 @@ void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
     if (move->en_passant) {
         int rank = move->to.rank + (is_white(move->piece) ? -1 : 1);
 
-        piece_t captured = get_piece();
+        // piece_t captured = get_piece();
 
-        *hash ^= zobrist_keys[bit((square_t){rank, move->to.file})][captured];
+        // *hash ^= zobrist_keys[bit((square_t){rank, move->to.file})][captured];
     }
 }
 
