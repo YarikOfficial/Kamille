@@ -5,11 +5,14 @@
 #include "zobrist.h"
 
 static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
-
+    pos->pieces[piece] |= 1ULL << to;
+    pos->pieces[piece] &= ~(1ULL << from);
 }
 
-static void unmove_piece(position_t *pos, square_t from, square_t to, 
-                         piece_t piece, piece_t capture) {
+static void unmove_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
+    pos->pieces[piece] |= 1ULL << from;
+    pos->pieces[piece] &= ~(1ULL << to);
+    pos->pieces[capture] |= 1ULL << to;
 }
 
 static void update_castle_rights(position_t *pos, move_t *move) {
@@ -79,18 +82,26 @@ static void update_en_passant_target(position_t *pos, move_t *move) {
 static void en_passant(position_t *pos, move_t *move) 
 {
     if (!move->en_passant) return;
-    if (move->piece != BLACK_PAWN && move->piece != WHITE_PAWN) return;
 
     // Удаляем взятую на проходе пешку
+    if (move->piece == WHITE_PAWN) {
+        pos->pieces[BLACK_PAWN] &= ~(1ULL << (move->to + 1 * FILES));
+    }
+    else if (move->piece == BLACK_PAWN) {
+        pos->pieces[WHITE_PAWN] &= ~(1ULL << (move->to - 1 * FILES));
+    }
 }
 
 static void promote(position_t *pos, move_t *move)
 {
     if (move->promote_to == PIECE_NONE) return;
+
     if (get_rank(move->to) != RANK_WHITE_PROMOTION && is_white_move(pos)) return;
     if (get_rank(move->to) != RANK_BLACK_PROMOTION && !is_white_move(pos)) return;
 
-    // ...
+    // заменяем на повышенную фигуру
+    pos->pieces[move->piece] &= ~(1ULL < move->to);
+    pos->pieces[move->promote_to] |= 1ULL < move->to;
 }
 
 static void ply_count(position_t *pos, move_t *move)
