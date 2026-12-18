@@ -127,7 +127,7 @@ void make_move(position_t *pos, move_t *move)
     ply_count(pos, move);
     
     // Чередование игрока
-    pos->flags.side_to_move = -pos->flags.side_to_move;
+    pos->flags.side_to_move = opposite(pos->flags.side_to_move);
 }
 
 static void uncastle(position_t *pos, move_t *move) {
@@ -177,7 +177,7 @@ void make_null_move(position_t *pos) {
     // Обновить счетчик полуходов
     pos->flags.halfmoves++;
     // Чередование игрока
-    pos->flags.side_to_move = -pos->flags.side_to_move;
+    pos->flags.side_to_move = opposite(pos->flags.side_to_move);
 }
 
 void unmake_null_move(position_t *pos, flags_t old_flags) {

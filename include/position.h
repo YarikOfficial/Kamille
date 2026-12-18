@@ -47,15 +47,15 @@ typedef struct square_s {
 #define POS_BLACK_KS_ROOK (square_t){7, 7}
 
 // Позиции после рокировки
-#define POS_WHITE_KS_CASTLE_KING (square_t){6, 0}
-#define POS_WHITE_QS_CASTLE_KING (square_t){2, 0}
-#define POS_BLACK_KS_CASTLE_KING (square_t){6, 7}
-#define POS_BLACK_QS_CASTLE_KING (square_t){2, 7}
+#define POS_WHITE_KS_CASTLE_KING (square_t){0, 6}
+#define POS_WHITE_QS_CASTLE_KING (square_t){0, 2}
+#define POS_BLACK_KS_CASTLE_KING (square_t){7, 6}
+#define POS_BLACK_QS_CASTLE_KING (square_t){7, 2}
 
-#define POS_WHITE_KS_CASTLE_ROOK (square_t){5, 0}
-#define POS_WHITE_QS_CASTLE_ROOK (square_t){3, 0}
-#define POS_BLACK_KS_CASTLE_ROOK (square_t){5, 7}
-#define POS_BLACK_QS_CASTLE_ROOK (square_t){3, 7}
+#define POS_WHITE_KS_CASTLE_ROOK (square_t){0, 5}
+#define POS_WHITE_QS_CASTLE_ROOK (square_t){0, 3}
+#define POS_BLACK_KS_CASTLE_ROOK (square_t){7, 5}
+#define POS_BLACK_QS_CASTLE_ROOK (square_t){7, 3}
 
 // Повышения
 #define RANK_WHITE_PROMOTION 7
@@ -93,7 +93,7 @@ static inline int bit(square_t sq) {
 }
 
 static inline void set_piece(position_t *pos, piece_t piece, square_t sq) {
-    pos->pieces[piece] |= bit(sq);
+    pos->pieces[piece] |= 1ULL << bit(sq);
 }
 
 // static inline bool is_empty(position_t *pos, square_t square) {
