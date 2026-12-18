@@ -49,8 +49,11 @@ zhash_t zobrist_compute(position_t *pos) {
 
     // Фигуры
     for (int p = 0; p < PIECE_NB; ++p) {
-        // hash ^= zobrist_keys[bit][p];
-        // ...
+        bb_t bb = pos->pieces[p];
+        while (bb) {
+            square_t bit = bb_pop(&bb);
+            hash ^= zobrist_keys[bit][p];
+        }
     }
 
     // Сторона

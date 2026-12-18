@@ -127,14 +127,17 @@ void uci_position() {
                 if (is_white(piece)) make_white(promote_to);
             }
             
-            // move_t move = generate_move(&pos, from, to, piece, capture, promote_to);
-            // bool castle = 0;
-            // move_t move = (move_t){
-            //     from, to, piece, capture, promote_to, 
-            //     castle, match_square(to, pos.flags.ep_target)
-            // };
+            bool castle = false;
+            if (piece == WHITE_KING && (to == POS_WHITE_KS_CASTLE_KING || to == POS_WHITE_QS_CASTLE_KING))
+                castle = true;
+            if (piece == BLACK_KING && (to == POS_BLACK_KS_CASTLE_KING || to == POS_BLACK_QS_CASTLE_KING))
+                castle = true;
+            move_t move = (move_t){
+                from, to, piece, capture, promote_to, 
+                castle, to == pos.flags.ep_target
+            };
 
-            // make_move(&pos, &move);
+            make_move(&pos, &move);
         }
     }
 
