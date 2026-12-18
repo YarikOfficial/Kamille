@@ -97,8 +97,8 @@ void position_set_fen(position_t *pos, const char *fen) {
 
     fen_reader_init(fen);
 
-    int rank = RANKS - 1;
-    int file = 0;
+    int8_t rank = RANKS - 1;
+    int8_t file = 0;
 
     while (!is_at_end())
     {
@@ -178,13 +178,14 @@ void position_set_fen(position_t *pos, const char *fen) {
 
     // Проходимое поле
     pos->flags.ep_target = SQUARE_NONE;
+    file = -1;
+    rank = -1;
     while (!is_at_end())
     {
         char c = advance();
-        uint8_t file = -1;
-        uint8_t rank = -1;
         if (c == '-') {
             pos->flags.ep_target = SQUARE_NONE;
+            break;
         }
         else if (isalpha(c)) {
             file = c - 'a';

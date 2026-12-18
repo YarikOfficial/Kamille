@@ -45,7 +45,8 @@ typedef enum : uint8_t {
     PIECE_TYPE_NB,
 } piece_type_t;
 
-typedef int8_t square_t;
+typedef uint8_t square_t;
+typedef int8_t direction_t;
 #define SQUARE_NONE ((square_t)(-1))
 
 // Начальные позиции
@@ -83,6 +84,17 @@ enum
     SQUARE_NB = 64
 };
 
+enum {
+    NORTH = 8,
+    SOUTH = -8,
+    EAST = 1,
+    WEST = -1,
+    NORTH_EAST = NORTH + EAST,
+    NORTH_WEST = NORTH + WEST,
+    SOUTH_EAST = SOUTH + EAST,
+    SOUTH_WEST = SOUTH + WEST
+};
+
 typedef struct flags_s{
     uint16_t halfmoves;
     square_t ep_target;
@@ -98,47 +110,11 @@ typedef uint64_t bb_t;
 typedef struct position_s {
     piece_t mailbox[SQUARE_NB]; // TODO: EMPTY NOW
     bb_t pieces[PIECE_NB];
-    bb_t attacks[PIECE_TYPE_NB][SQUARE_NB];
     flags_t flags;
 
     uint64_t hash_history[GAME_MAX];
     size_t hash_history_count;
 } position_t;
-
-// Bitboards
-static inline square_t bb_first(bb_t bb) {
-    assert(bb != 0);
-    return __builtin_ctzll(bb);
-}
-
-static inline square_t bb_pop(bb_t *bb) {
-    square_t sq = bb_first(*bb);
-    *bb &= *bb - 1;
-    return sq;
-}
-
-// PIECES
-static inline piece_t get_piece(position_t *pos, square_t sq) {
-    for (int p = 0; p < PIECE_NB; ++p) {
-        if (pos->pieces[p] & (1ULL << sq)) return p;
-    }
-    return PIECE_NONE;
-}
-
-static inline void set_piece(position_t *pos, piece_t piece, square_t sq) {
-    pos->pieces[piece] |= 1ULL << sq;
-}
-
-char piece_to_char(piece_t piece);
-
-static inline int pop_count(int x) {
-    int count = 0;
-    while (x) {
-        count++;
-        x &= x - 1;
-    }
-    return count;
-}
 
 // COLORS
 static inline color_t color(piece_t piece) {
@@ -170,20 +146,82 @@ static inline bool has_non_pawns(position_t *pos, color_t side) {
 }
 
 // SQUARES
-static inline uint8_t get_rank(square_t square) {
-    return square / FILES;
+static inline uint8_t get_rank(square_t sq) {
+    return sq / FILES;
 }
 
-static inline uint8_t get_file(square_t square) {
-    return square % FILES;
+static inline uint8_t get_file(square_t sq) {
+    return sq % FILES;
 }
 
 static inline square_t to_square(uint8_t rank, uint8_t file) {
     return file + rank * FILES;
 }
 
-static inline bool is_square_attacked(position_t *pos, square_t square, color_t by_side) {
+static inline bool is_square_attacked(position_t *pos, square_t sq, color_t by_side) {
     return false;
+}
+static inline bool is_square_valid(square_t sq) {
+    return sq < SQUARE_NB;
+}
+
+// Bitboards
+static inline square_t bb_first(bb_t bb) {
+    assert(bb != 0);
+    return __builtin_ctzll(bb);
+}
+
+static inline square_t bb_pop(bb_t *bb) {
+    square_t sq = bb_first(*bb);
+    *bb &= *bb - 1;
+    return sq;
+}
+
+static inline bb_t square_bb(square_t sq) {
+    assert(is_square_valid(sq));
+    return (bb_t)1 << sq;
+}
+
+static inline void bb_set(bb_t *bb, square_t sq) {
+    assert(is_square_valid(sq));
+    *bb |= square_bb(sq);
+}
+
+static inline void bb_reset(bb_t *bb, square_t sq) {
+    assert(is_square_valid(sq));
+    *bb &= ~square_bb(sq);
+}
+
+static inline bool bb_is_set(bb_t bb, square_t sq) {
+    assert(is_square_valid(sq));
+    return bb & square_bb(sq);
+}
+
+// PIECES
+static inline piece_t get_piece(position_t *pos, square_t sq) {
+    for (int p = 0; p < PIECE_NB; ++p) {
+        if (bb_is_set(pos->pieces[p], sq)) return p;
+    }
+    return PIECE_NONE;
+}
+
+static inline void set_piece(position_t *pos, piece_t piece, square_t sq) {
+    pos->pieces[piece] |= 1ULL << sq;
+}
+
+static inline piece_type_t type(piece_t piece) {
+    return is_white(piece) ? (piece_type_t)(piece - WHITE_PAWN) : (piece_type_t)piece;
+}
+
+char piece_to_char(piece_t piece);
+
+static inline int pop_count(int x) {
+    int count = 0;
+    while (x) {
+        count++;
+        x &= x - 1;
+    }
+    return count;
 }
 
 // HASH

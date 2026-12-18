@@ -15,17 +15,6 @@ typedef struct move_s {
     bool en_passant;
 } move_t;
 
-enum {
-    NORTH = 8,
-    SOUTH = -8,
-    EAST = 1,
-    WEST = -1,
-    NORTH_EAST = NORTH + EAST,
-    NORTH_WEST = NORTH + WEST,
-    SOUTH_EAST = SOUTH + EAST,
-    SOUTH_WEST = SOUTH + WEST
-};
-
 // CORE
 int generate_legal(position_t *pos, move_t *moves);
 int generate_noisy(position_t *pos, move_t *moves);

@@ -109,10 +109,13 @@ void engine_search() {
 
         // Ищем лучший ход
         int score = negamax(&search, &engine.pos, alpha, beta, search.cur_depth, 0);
-        // Не нашли ходов
-        if (match_move(&search.best, &MOVE_NONE)) { engine_error("Couldn't find any moves"); return; }
-        // Обновляем лучший ход
-        if (score > alpha && score < beta) best = search.best;
+        // Если внутри Aspiration Window
+        if (score > alpha && score < beta) {
+            // Не нашли ходов
+            if (match_move(&search.best, &MOVE_NONE)) { engine_error("Couldn't find any moves"); return; }
+            // Обновляем лучший ход
+            best = search.best;
+        }
         // Выходим по времени
         if (engine.stopping) break;
 
@@ -171,15 +174,46 @@ int engine_routine(void *arg) {
 
 static void engine_init_lookup()
 {
+    // Формулы Late Move Reductions
     engine.lmrTable[0][0] = 0;
     engine.lmrTable[0][1] = 0;
     engine.lmrTable[1][0] = 0;
-    for (int d = 1; d <= engine.depth; ++d)
+    for (int d = 1; d <= engine.depth; ++d) {
     for (int m = 1; m < MOVES_MAX; ++m) {
-    {
         // Чем дальше в очереди и раньше в поиске ход, тем больше урезаем
         engine.lmrTable[d][m] = (double)0.99 + log(d) * log(m) / 3.14;
     }}
+
+    // Magic bitboards
+    static const direction_t dirs_king[8] = {-9, -8, -7, -1, 1, 7, 8, 9};
+    static const direction_t dirs_knight[8] = {-17, -15, -10, -6, 6, 10, 15, 17};
+    static const direction_t dirs_bishop[4] = {-9, -7, 7, 9};
+    static const direction_t dirs_rook[4] = {-8, -1, 1, 8};
+
+    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
+        // Король и конь
+        for (int i = 0; i < 8; ++i) {
+            const square_t knight_to = sq + dirs_knight[i];
+            const square_t king_to = sq + dirs_king[i];
+            if (is_square_valid(knight_to)) 
+                bb_set(&engine.attacks[KNIGHT][sq], knight_to);
+            if (is_square_valid(king_to)) 
+                bb_set(&engine.attacks[KING][sq], king_to);
+        }
+        // Скользящие
+        for (int i = 0; i < 4; ++i) {
+            const square_t rook_to = sq + dirs_rook[i];
+            const square_t bishop_to = sq + dirs_bishop[i];
+            if (is_square_valid(rook_to)) 
+                bb_set(&engine.attacks[ROOK][sq], rook_to);
+            if (is_square_valid(bishop_to)) 
+                bb_set(&engine.attacks[BISHOP][sq], bishop_to);
+        }
+        bb_set(&engine.attacks[PAWN][sq], SQ_E4);
+    }
+    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
+        engine.attacks[QUEEN][sq] = engine.attacks[ROOK][sq] | engine.attacks[BISHOP][sq];
+    }
 }
 
 void engine_start() {

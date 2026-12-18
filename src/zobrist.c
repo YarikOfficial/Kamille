@@ -163,12 +163,14 @@ void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
 
 
     if (move->en_passant) {
-        int rank = get_rank(move->to) + (is_white(move->piece) ? -1 : 1);
-        square_t target = to_square(rank, get_file(move->to));
+        int dir = is_white(move->piece) ? SOUTH : NORTH;
+        square_t captured_sq = move->to + dir;
+        printf("ep %lc\n", captured_sq);
 
-        piece_t captured = get_piece(pos, target);
+        piece_t captured = get_piece(pos, captured_sq);
+        assert(captured != PIECE_NONE);
 
-        *hash ^= zobrist_keys[target][captured];
+        *hash ^= zobrist_keys[captured_sq][captured];
     }
 }
 

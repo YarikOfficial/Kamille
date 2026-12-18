@@ -123,8 +123,8 @@ void uci_position() {
 
             piece_t promote_to = PIECE_NONE;
             if (strlen(move_opt) == 5) {
-                piece_t promote_to = char_to_piece(move_opt[4]);
-                if (is_white(piece)) make_white(promote_to);
+                promote_to = char_to_piece(move_opt[4]);
+                if (is_white(piece)) promote_to = make_white(promote_to);
             }
             
             bool castle = false;

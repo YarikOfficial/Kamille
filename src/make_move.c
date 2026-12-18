@@ -1,19 +1,20 @@
 #include <stdlib.h>
 
 #include "make_move.h"
+#include "move_generator.h"
 #include "position.h"
 #include "zobrist.h"
 
 static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
-    pos->pieces[piece] |= 1ULL << to;
-    pos->pieces[piece] &= ~(1ULL << from);
-    if (capture != PIECE_NONE) pos->pieces[capture] &= ~(1ULL << to);
+    bb_set(&pos->pieces[piece], to);
+    bb_reset(&pos->pieces[piece], from);
+    if (capture != PIECE_NONE) bb_reset(&pos->pieces[capture], to);
 }
 
 static void unmove_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
-    pos->pieces[piece] |= 1ULL << from;
-    pos->pieces[piece] &= ~(1ULL << to);
-    if (capture != PIECE_NONE) pos->pieces[capture] |= 1ULL << to;
+    bb_set(&pos->pieces[piece], from);
+    bb_reset(&pos->pieces[piece], to);
+    if (capture != PIECE_NONE) bb_set(&pos->pieces[capture], to);
 }
 
 static void update_castle_rights(position_t *pos, move_t *move) {
@@ -83,10 +84,10 @@ static void en_passant(position_t *pos, move_t *move)
 
     // Удаляем взятую на проходе пешку
     if (move->piece == WHITE_PAWN) {
-        pos->pieces[BLACK_PAWN] &= ~(1ULL << (move->to + 1 * FILES));
+        bb_reset(&pos->pieces[BLACK_PAWN], move->to + SOUTH);
     }
     else if (move->piece == BLACK_PAWN) {
-        pos->pieces[WHITE_PAWN] &= ~(1ULL << (move->to - 1 * FILES));
+        bb_reset(&pos->pieces[WHITE_PAWN], move->to + NORTH);
     }
 }
 
@@ -98,8 +99,8 @@ static void promote(position_t *pos, move_t *move)
     if (get_rank(move->to) != RANK_BLACK_PROMOTION && !is_white_move(pos)) return;
 
     // заменяем на повышенную фигуру
-    pos->pieces[move->piece] &= ~(1ULL << move->to);
-    pos->pieces[move->promote_to] |= 1ULL << move->to;
+    bb_reset(&pos->pieces[move->piece], move->to);
+    bb_set(&pos->pieces[move->promote_to], move->to);
 }
 
 static void ply_count(position_t *pos, move_t *move)
@@ -158,10 +159,16 @@ static void unen_passant(position_t *pos, move_t *move)
 {
     if (!move->en_passant) return;
 
-    int dir = is_white(move->piece) ? 1 : -1;
-    square_t target = move->to - 1 * FILES * dir;
+    int dir = is_white(move->piece) ? SOUTH : NORTH;
+    square_t target = move->to + dir;
 
     set_piece(pos, is_white(move->piece) ? BLACK_PAWN : WHITE_PAWN, target);
+}
+
+static void unpromote(position_t *pos, move_t *move) {
+    if (move->promote_to == PIECE_NONE) return;
+
+    bb_reset(&pos->pieces[move->promote_to], move->to);
 }
 
 void unmake_move(position_t *pos, flags_t old_flags, move_t *move) 
@@ -169,6 +176,7 @@ void unmake_move(position_t *pos, flags_t old_flags, move_t *move)
     unmove_piece(pos, move->from, move->to, move->piece, move->capture);
     uncastle(pos, move);
     unen_passant(pos, move);
+    unpromote(pos, move);
     pos->flags = old_flags;
     position_hash_pop(pos);
 }

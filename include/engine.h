@@ -41,6 +41,7 @@ typedef struct engine_s {
 
     // Lookup
     uint32_t lmrTable[SEARCH_DEPTH_MAX+1][MOVES_MAX];
+    bb_t attacks[PIECE_TYPE_NB][SQUARE_NB];
 } engine_t;
 
 // CORE

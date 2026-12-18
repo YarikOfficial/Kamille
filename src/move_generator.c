@@ -2,8 +2,11 @@
 #include "make_move.h"
 #include "position.h"
 #include "profile.h"
+#include "engine.h"
 
 #include <stdint.h>
+
+extern engine_t engine;
 
 static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) {
     if (!move->castle) return false;
@@ -30,10 +33,10 @@ int generate_piece(position_t *pos, move_t *moves, piece_t piece) {
     size_t count = 0;
     while (bb) {
         square_t from = bb_pop(&bb);
-        bb_t valid_moves = pos->attacks[piece][from];
-        square_t to = bb_pop(&valid_moves);
+        bb_t valid_moves = engine.attacks[type(piece)][from];
 
         while (valid_moves) {
+            square_t to = bb_pop(&valid_moves);
             move_t move = {
                 from, to,
                 piece, get_piece(pos, to), 
@@ -52,7 +55,7 @@ int generate_all(position_t *pos, move_t *moves) {
     piece_t from = is_white_move(pos) ? WHITE_PAWN : BLACK_PAWN;
     piece_t to = is_white_move(pos) ? WHITE_KING : BLACK_KING;
     for (piece_t p = from; p <= to; ++p) {
-        move_count += generate_piece(pos, moves, p);
+        move_count += generate_piece(pos, moves + move_count, p);
     }
 
     return move_count;
