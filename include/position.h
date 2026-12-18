@@ -6,8 +6,6 @@
 #define FILES 8
 #define RANKS 8
 
-#define SQUARE_NONE ((square_t){.rank = -1, .file = -1})
-
 #define GAME_MAX 18000
 #define MOVES_MAX 256
 
@@ -35,27 +33,25 @@ typedef enum : uint8_t {
     PIECE_NONE
 } piece_t;
 
-typedef struct square_s {
-    int8_t rank; // Строка
-    int8_t file; // Столбец
-} square_t;
+typedef int8_t square_t;
+#define SQUARE_NONE ((square_t)(-1))
 
 // Начальные позиции
-#define POS_WHITE_QS_ROOK (square_t){0, 0}
-#define POS_WHITE_KS_ROOK (square_t){0, 7}
-#define POS_BLACK_QS_ROOK (square_t){7, 0}
-#define POS_BLACK_KS_ROOK (square_t){7, 7}
+#define POS_WHITE_QS_ROOK to_square(0, 0)
+#define POS_WHITE_KS_ROOK to_square(0, 7)
+#define POS_BLACK_QS_ROOK to_square(7, 0)
+#define POS_BLACK_KS_ROOK to_square(7, 7)
 
 // Позиции после рокировки
-#define POS_WHITE_KS_CASTLE_KING (square_t){0, 6}
-#define POS_WHITE_QS_CASTLE_KING (square_t){0, 2}
-#define POS_BLACK_KS_CASTLE_KING (square_t){7, 6}
-#define POS_BLACK_QS_CASTLE_KING (square_t){7, 2}
+#define POS_WHITE_KS_CASTLE_KING to_square(0, 6)
+#define POS_WHITE_QS_CASTLE_KING to_square(0, 2)
+#define POS_BLACK_KS_CASTLE_KING to_square(7, 6)
+#define POS_BLACK_QS_CASTLE_KING to_square(7, 2)
 
-#define POS_WHITE_KS_CASTLE_ROOK (square_t){0, 5}
-#define POS_WHITE_QS_CASTLE_ROOK (square_t){0, 3}
-#define POS_BLACK_KS_CASTLE_ROOK (square_t){7, 5}
-#define POS_BLACK_QS_CASTLE_ROOK (square_t){7, 3}
+#define POS_WHITE_KS_CASTLE_ROOK to_square(0, 5)
+#define POS_WHITE_QS_CASTLE_ROOK to_square(0, 3)
+#define POS_BLACK_KS_CASTLE_ROOK to_square(7, 5)
+#define POS_BLACK_QS_CASTLE_ROOK to_square(7, 3)
 
 // Повышения
 #define RANK_WHITE_PROMOTION 7
@@ -80,36 +76,19 @@ typedef struct position_s {
     int hash_history_count;
 } position_t;
 
-// PRINT
-char piece_to_char(piece_t piece);
-
 // PIECES
-static inline int bit(square_t sq) {
-    return sq.file + sq.rank * FILES;
-}
-
-static inline piece_t get_piece(position_t *pos, square_t square) {
+static inline piece_t get_piece(position_t *pos, square_t sq) {
     for (int p = 0; p < PIECE_COUNT; ++p) {
-        if (pos->pieces[p] & (1ULL << bit(square))) return p;
+        if (pos->pieces[p] & (1ULL << sq)) return p;
     }
     return PIECE_NONE;
 }
 
 static inline void set_piece(position_t *pos, piece_t piece, square_t sq) {
-    pos->pieces[piece] |= 1ULL << bit(sq);
+    pos->pieces[piece] |= 1ULL << sq;
 }
 
-// static inline bool is_empty(position_t *pos, square_t square) {
-//     return match_piece(get_piece(pos, square), PIECE_NONE);
-// }
-
-// static inline bool is_empty_rf(position_t *pos, int rank, int file) {
-//     return match_piece(get_piece(pos, (square_t){rank, file}), PIECE_NONE);
-// }
-
-// static inline void set_empty(position_t *pos, int rank, int file) {
-//     set_piece(pos, (square_t){rank, file}, PIECE_NONE);
-// }
+char piece_to_char(piece_t piece);
 
 // COLORS
 static inline color_t color(piece_t piece) {
@@ -123,10 +102,6 @@ static inline color_t is_white(piece_t piece) {
 static inline piece_t make_white(piece_t piece) {
     return is_white(piece) ? piece : piece + WHITE_PAWN;
 }
-
-// static inline bool match_color(piece_t a, piece_t b) {
-//     return color(a) == color(b);
-// }
 
 static inline color_t side_to_move(position_t *pos) {
     return pos->flags.side_to_move;
@@ -145,19 +120,20 @@ static inline bool has_non_pawns(position_t *pos, color_t side) {
 }
 
 // SQUARES
-// bool is_square_attacked(position_t *pos, square_t square, color_t by_side);
+static inline uint8_t to_rank(square_t square) {
+    return square % FILES;
+}
 
-// static inline bool is_square_on_board(square_t square) {
-//     return square.rank >= 0 && square.rank < BOARD_RANKS &&
-//            square.file >= 0 && square.file < BOARD_FILES;
-// }
+static inline uint8_t to_file(square_t square) {
+    return square / FILES;
+}
+
+static inline square_t to_square(uint8_t rank, uint8_t file) {
+    return rank + file * FILES;
+}
 
 static inline bool is_square_attacked(position_t *pos, square_t square, color_t by_side) {
     return false;
-}
-
-static inline bool match_square(square_t a, square_t b) {
-    return (a.rank == b.rank) && (a.file == b.file);
 }
 
 // HASH

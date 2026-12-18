@@ -105,8 +105,8 @@ void position_set_fen(position_t *pos, const char *fen) {
         char c = advance();
         if (is_alpha(c)) {
             piece_t piece = char_to_piece(c);
-            square_t square = (square_t){rank, file};
-            set_piece(pos, piece, square);
+            square_t sq = to_square(rank, file);
+            set_piece(pos, piece, sq);
             file++;
         }
         else if(is_digit(c)) {
@@ -181,16 +181,19 @@ void position_set_fen(position_t *pos, const char *fen) {
     while (!is_at_end())
     {
         char c = advance();
+        uint8_t file = -1;
+        uint8_t rank = -1;
         if (c == '-') {
             pos->flags.ep_target = SQUARE_NONE;
         }
         else if (isalpha(c)) {
-            pos->flags.ep_target.file = c - 'a';
+            file = c - 'a';
         }
         else if (isdigit(c)) {
-            pos->flags.ep_target.rank = c - '0' - 1;
+            rank = c - '0' - 1;
         }
         else if (c == ' ') {
+            pos->flags.ep_target = to_square(rank, file);
             break;
         }
         else {

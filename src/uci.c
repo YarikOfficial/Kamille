@@ -115,15 +115,17 @@ void uci_position() {
                 fen_parse_error("Invalid move");
                 return;
             }
-            square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
-            square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
+            square_t from = to_square(move_opt[1] - '1', move_opt[0] - 'a');
+            square_t to = to_square(move_opt[3] - '1', move_opt[2] - 'a');
 
             piece_t piece = get_piece(&pos, from);
             piece_t capture = get_piece(&pos, to);
 
-            // piece_t promote_to = strlen(move_opt) == 5 
-            //                     ? type(char_to_piece(move_opt[4])) * color(piece)
-            //                     : PIECE_NONE;
+            piece_t promote_to = PIECE_NONE;
+            if (strlen(move_opt) == 5) {
+                piece_t promote_to = char_to_piece(move_opt[4]);
+                if (is_white(piece)) make_white(promote_to);
+            }
             
             // move_t move = generate_move(&pos, from, to, piece, capture, promote_to);
             // bool castle = 0;

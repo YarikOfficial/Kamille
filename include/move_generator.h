@@ -25,17 +25,15 @@ static inline bool is_capture(move_t *move) {
 }
 
 static inline bool match_move(move_t *a, move_t *b) {
-    return a->piece == b->piece &&
-           a->capture == b->capture &&
-           match_square(a->from, b->from) &&
-           match_square(a->to, b->to)     &&
+    return a->piece == b->piece && a->capture == b->capture &&
+           a->from == b->from && a->to == b->to &&
            a->promote_to == b->promote_to;
 }
 
 
 // PRINTING
 static inline void print_square(square_t square) {
-    printf("%c%d", square.file + 'a', square.rank + 1);
+    printf("%c%d", to_file(square) + 'a', to_rank(square) + 1);
 }
 
 static inline void print_move(move_t *move, const char* msg) {

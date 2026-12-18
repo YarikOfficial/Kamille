@@ -64,8 +64,8 @@ zhash_t zobrist_compute(position_t *pos) {
 
     // Эн пассант
     square_t ep = pos->flags.ep_target;
-    if (!match_square(ep, SQUARE_NONE))
-        hash ^= zobrist_en_passant[ep.file];
+    if (ep != SQUARE_NONE)
+        hash ^= zobrist_en_passant[to_file(ep)];
 
     return hash;
 }
@@ -81,32 +81,22 @@ int calc_new_castle(move_t *move, int old_castle){
 
     // rook moved
     if (move->piece == WHITE_ROOK) {
-        if (move->from.file == 0) new_castle &= ~8;
-        if (move->from.file == 7) new_castle &= ~4;
+        if (to_file(move->from) == 0) new_castle &= ~8;
+        if (to_file(move->from) == 7) new_castle &= ~4;
     }
     if (move->piece == BLACK_ROOK) {
-        if (move->from.file == 0) new_castle &= ~2;
-        if (move->from.file == 7) new_castle &= ~1;
+        if (to_file(move->from) == 0) new_castle &= ~2;
+        if (to_file(move->from) == 7) new_castle &= ~1;
     }
 
     // rook captured
     if (move->capture == WHITE_ROOK) {
-        if (move->to.rank == POS_WHITE_KS_ROOK.rank &&
-            move->to.file == POS_WHITE_KS_ROOK.file)
-            new_castle &= ~4;
-
-        if (move->to.rank == POS_WHITE_QS_ROOK.rank &&
-            move->to.file == POS_WHITE_QS_ROOK.file)
-            new_castle &= ~8;
+        if (move->to == POS_WHITE_KS_ROOK) new_castle &= ~4;
+        if (move->to == POS_WHITE_QS_ROOK) new_castle &= ~8;
     }
     if (move->capture == BLACK_ROOK) {
-        if (move->to.rank == POS_BLACK_KS_ROOK.rank &&
-            move->to.file == POS_BLACK_KS_ROOK.file)
-            new_castle &= ~1;
-
-        if (move->to.rank == POS_BLACK_QS_ROOK.rank &&
-            move->to.file == POS_BLACK_QS_ROOK.file)
-            new_castle &= ~2;
+        if (move->to == POS_BLACK_KS_ROOK) new_castle &= ~1;
+        if (move->to == POS_BLACK_QS_ROOK) new_castle &= ~2;
     }
 
     return new_castle;
@@ -115,21 +105,21 @@ int calc_new_castle(move_t *move, int old_castle){
 void zobrist_update_castle(position_t *pos, move_t *move, zhash_t *hash) {
     // Двигаем ладью
     if (move->castle) {
-        if (match_square(move->to, POS_BLACK_KS_CASTLE_KING)) {
-            *hash ^= zobrist_keys[bit(POS_BLACK_KS_ROOK)][BLACK_ROOK];
-            *hash ^= zobrist_keys[bit(POS_BLACK_KS_CASTLE_ROOK)][BLACK_ROOK];
+        if (move->to == POS_BLACK_KS_CASTLE_KING) {
+            *hash ^= zobrist_keys[POS_BLACK_KS_ROOK][BLACK_ROOK];
+            *hash ^= zobrist_keys[POS_BLACK_KS_CASTLE_ROOK][BLACK_ROOK];
         }
-        else if (match_square(move->to, POS_BLACK_QS_CASTLE_KING)) {
-            *hash ^= zobrist_keys[bit(POS_BLACK_QS_ROOK)][BLACK_ROOK];
-            *hash ^= zobrist_keys[bit(POS_BLACK_QS_CASTLE_ROOK)][BLACK_ROOK];
+        else if (move->to == POS_BLACK_QS_CASTLE_KING) {
+            *hash ^= zobrist_keys[POS_BLACK_QS_ROOK][BLACK_ROOK];
+            *hash ^= zobrist_keys[POS_BLACK_QS_CASTLE_ROOK][BLACK_ROOK];
         }
-        else if (match_square(move->to, POS_WHITE_KS_CASTLE_KING)) {
-            *hash ^= zobrist_keys[bit(POS_WHITE_KS_ROOK)][WHITE_ROOK];
-            *hash ^= zobrist_keys[bit(POS_WHITE_KS_CASTLE_ROOK)][WHITE_ROOK];
+        else if (move->to == POS_WHITE_KS_CASTLE_KING) {
+            *hash ^= zobrist_keys[POS_WHITE_KS_ROOK][WHITE_ROOK];
+            *hash ^= zobrist_keys[POS_WHITE_KS_CASTLE_ROOK][WHITE_ROOK];
         }
-        else if (match_square(move->to, POS_WHITE_QS_CASTLE_KING)) {
-            *hash ^= zobrist_keys[bit(POS_WHITE_QS_ROOK)][WHITE_ROOK];
-            *hash ^= zobrist_keys[bit(POS_WHITE_QS_CASTLE_ROOK)][WHITE_ROOK];
+        else if (move->to == POS_WHITE_QS_CASTLE_KING) {
+            *hash ^= zobrist_keys[POS_WHITE_QS_ROOK][WHITE_ROOK];
+            *hash ^= zobrist_keys[POS_WHITE_QS_CASTLE_ROOK][WHITE_ROOK];
         }
     }
 
@@ -146,35 +136,35 @@ void zobrist_update_castle(position_t *pos, move_t *move, zhash_t *hash) {
 
 void zobrist_update_move(move_t *move, zhash_t *hash) {
     if (move->capture != PIECE_NONE) {
-        *hash ^= zobrist_keys[bit(move->to)][move->capture]; // delete
+        *hash ^= zobrist_keys[move->to][move->capture]; // delete
     }
 
     // piece moved to
     piece_t piece = move->promote_to == PIECE_NONE ? move->piece : move->promote_to;
-    *hash ^= zobrist_keys[bit(move->to)][piece];
+    *hash ^= zobrist_keys[move->to][piece];
 
     // piece moved from
-    *hash ^= zobrist_keys[bit(move->from)][move->piece]; // delete
+    *hash ^= zobrist_keys[move->from][move->piece]; // delete
 }
 
 void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
     square_t ep = pos->flags.ep_target;
 
-    if (!match_square(ep, SQUARE_NONE))
-        *hash ^= zobrist_en_passant[ep.file]; // delete
+    if (ep != SQUARE_NONE)
+        *hash ^= zobrist_en_passant[to_file(ep)]; // delete
 
     if ((move->piece == WHITE_PAWN || move->piece == BLACK_PAWN) 
-            && abs(move->to.rank - move->from.rank) == 2)
-        *hash ^= zobrist_en_passant[move->to.file]; // add
+            && abs(to_rank(move->to) - to_rank(move->from)) == 2)
+        *hash ^= zobrist_en_passant[to_file(move->to)]; // add
 
 
     if (move->en_passant) {
-        int rank = move->to.rank + (is_white(move->piece) ? -1 : 1);
-        square_t target = (square_t){rank, move->to.file};
+        int rank = to_rank(move->to) + (is_white(move->piece) ? -1 : 1);
+        square_t target = to_square(rank, to_file(move->to));
 
         piece_t captured = get_piece(pos, target);
 
-        *hash ^= zobrist_keys[bit(target)][captured];
+        *hash ^= zobrist_keys[target][captured];
     }
 }
 
@@ -201,7 +191,7 @@ void zobrist_null_update(position_t *pos) {
     zhash_t hash = position_hash_peek(pos);
 
     // remove en-passant
-    hash ^= zobrist_en_passant[pos->flags.ep_target.file]; // delete
+    hash ^= zobrist_en_passant[to_file(pos->flags.ep_target)]; // delete
 
     // change side
     hash ^= zobrist_side[is_white_move(pos)];   // delete
