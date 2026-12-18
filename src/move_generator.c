@@ -3,10 +3,6 @@
 #include "position.h"
 #include "profile.h"
 
-static bool is_king_in_check(position_t *pos, color_t side) {
-    return false;
-}
-
 static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) {
     if (!move->castle) return false;
 
@@ -58,14 +54,12 @@ int generate_noisy(position_t *pos, move_t *moves) {
     {
         move_t *move = &all[i];
 
-        bool noisy = !match_piece(move->capture, PIECE_NONE)
-                  || move->en_passant
-                  || !match_piece(move->promote_to, PIECE_NONE);
+        bool noisy = move->capture != PIECE_NONE
+                  || move->promote_to != PIECE_NONE
+                  || move->en_passant;
 
         // Если тихий ход
-        if (!noisy) {
-            continue;
-        }
+        if (!noisy) continue;
 
         if (is_move_legal(pos, move))
             moves[move_count++] = *move;

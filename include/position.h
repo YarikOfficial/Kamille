@@ -14,7 +14,8 @@
 typedef enum : uint8_t {
     BLACK,
     WHITE,
-    COLOR_COUNT
+    COLOR_COUNT,
+    COLOR_NONE
 } color_t;
 
 typedef enum : uint8_t {
@@ -39,10 +40,26 @@ typedef struct square_s {
     int8_t file; // Столбец
 } square_t;
 
+// Начальные позиции
 #define POS_WHITE_QS_ROOK (square_t){0, 0}
 #define POS_WHITE_KS_ROOK (square_t){0, 7}
 #define POS_BLACK_QS_ROOK (square_t){7, 0}
 #define POS_BLACK_KS_ROOK (square_t){7, 7}
+
+// Позиции после рокировки
+#define POS_WHITE_KS_CASTLE_KING (square_t){6, 0}
+#define POS_WHITE_QS_CASTLE_KING (square_t){2, 0}
+#define POS_BLACK_KS_CASTLE_KING (square_t){6, 7}
+#define POS_BLACK_QS_CASTLE_KING (square_t){2, 7}
+
+#define POS_WHITE_KS_CASTLE_ROOK (square_t){5, 0}
+#define POS_WHITE_QS_CASTLE_ROOK (square_t){3, 0}
+#define POS_BLACK_KS_CASTLE_ROOK (square_t){5, 7}
+#define POS_BLACK_QS_CASTLE_ROOK (square_t){3, 7}
+
+// Повышения
+#define RANK_WHITE_PROMOTION 7
+#define RANK_BLACK_PROMOTION 0
 
 typedef struct flags_s{
     uint16_t halfmoves;
@@ -92,13 +109,17 @@ static inline void set_piece(position_t *pos, piece_t piece, square_t sq) {
 // }
 
 // COLORS
-// static inline color_t color(piece_t piece) {
-//     return type(piece) == PIECE_NONE ? COLOR_NONE : piece > 0 ? COLOR_WHITE : COLOR_BLACK;
-// }
+static inline color_t color(piece_t piece) {
+    return piece >= WHITE_PAWN ? WHITE : BLACK;
+}
 
-// static inline color_t is_white(piece_t piece) {
-//     return color(piece) == COLOR_WHITE;
-// }
+static inline color_t is_white(piece_t piece) {
+    return color(piece) == WHITE;
+}
+
+static inline piece_t make_white(piece_t piece) {
+    return is_white(piece) ? piece : piece + WHITE_PAWN;
+}
 
 // static inline bool match_color(piece_t a, piece_t b) {
 //     return color(a) == color(b);

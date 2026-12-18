@@ -1,11 +1,13 @@
-#include "position.h"
-#include "string.h"
-#include "stdio.h"
-
 #include "uci.h"
+#include "position.h"
 #include "move_generator.h"
+#include "make_move.h"
 #include "engine.h"
 #include "fen.h"
+
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 bool uci_repl_running = false;
 
@@ -123,7 +125,12 @@ void uci_position() {
                                 ? type(char_to_piece(move_opt[4])) * color(piece)
                                 : PIECE_NONE;
             
-            move_t move = generate_move(&pos, from, to, piece, capture, promote_to);
+            // move_t move = generate_move(&pos, from, to, piece, capture, promote_to);
+            bool castle = 0;
+            move_t move = (move_t){
+                from, to, piece, capture, promote_to, 
+                castle, match_square(to, pos.flags.ep_target)
+            };
 
             make_move(&pos, &move);
         }

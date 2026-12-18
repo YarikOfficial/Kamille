@@ -92,6 +92,9 @@ piece_t char_to_piece(char c)
 void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
+    // Обнуляем битборды
+    memset(pos->pieces, 0, sizeof(pos->pieces));
+
     fen_reader_init(fen);
 
     int rank = RANKS - 1;

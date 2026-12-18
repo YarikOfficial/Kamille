@@ -8,6 +8,7 @@
 #include "engine.h"
 
 #include <string.h>
+#include <stdlib.h>
 
 extern engine_t engine;
 
@@ -135,7 +136,7 @@ static void dump_search_tree(position_t *pos, int depth, int ply) {
 }
 
 static inline int MVV_LVA(int value, piece_t victim, piece_t attacker) {
-  return value + (type(victim) - type(attacker));
+    return value + (make_white(victim) - make_white(attacker));
 }
 
 piece_t get_smallest_attacker() {
@@ -175,8 +176,8 @@ static void move_order(search_t *search, position_t *pos, move_t moves[], uint32
         uint64_t history = search->history[is_white_move(pos)][move->from.rank][move->from.file][move->to.rank][move->to.file];
         if (!is_capture(move))      priority[m] += history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
         // Promotions
-        if (match_piece(move->promote_to, PIECE_QUEEN))  priority[m] += PRIORITY_PROMOTE_Q;
-        if (match_piece(move->promote_to, PIECE_KNIGHT)) priority[m] += PRIORITY_PROMOTE_N;
+        if (move->promote_to == WHITE_QUEEN || move->promote_to == BLACK_QUEEN)  priority[m] += PRIORITY_PROMOTE_Q;
+        if (move->promote_to == WHITE_KNIGHT || move->promote_to == BLACK_KNIGHT) priority[m] += PRIORITY_PROMOTE_N;
         // SEE
         if (SEE(move))       priority[m] += PRIORITY_SEE;
         // Killer
