@@ -180,7 +180,7 @@ void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
 
 
     if (move->en_passant) {
-        int rank = move->to.rank + (color(move->piece) == COLOR_WHITE ? -1 : 1);
+        int rank = move->to.rank + (color(move->piece) == WHITE ? -1 : 1);
 
         piece_t captured = PIECE_PAWN * -color(move->piece);
 

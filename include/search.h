@@ -3,7 +3,7 @@
 #include <time.h>
 
 #include "position.h"
-#include "make_move.h"
+#include "move_generator.h"
 #include "zobrist.h"
 
 #define SEARCH_DEPTH_MAX 128
@@ -55,7 +55,7 @@ typedef struct search_s {
     size_t killer_count[SEARCH_DEPTH_MAX];
     
     // History
-    uint32_t history[COLOR_COUNT][BOARD_RANKS][BOARD_FILES][BOARD_RANKS][BOARD_FILES];
+    uint32_t history[COLOR_COUNT][RANKS][FILES][RANKS][FILES];
 
     // Time Budget
     uint64_t time_budget;

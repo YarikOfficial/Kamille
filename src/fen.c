@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include <ctype.h>
+#include <stdlib.h>
 
 token_t reader = {0};
 
@@ -42,26 +43,43 @@ static inline bool match(char expected) {
 piece_t char_to_piece(char c)
 {
     piece_t piece = PIECE_NONE;
-    int sign = islower(c) ? -1 : 1;
-    switch (tolower(c))
+    switch (c)
     {
     case 'p':
-        piece = PIECE_PAWN * sign;
+        piece = BLACK_PAWN;
         break;
     case 'n':
-        piece = PIECE_KNIGHT * sign;
+        piece = BLACK_KNIGHT;
         break;
     case 'b':
-        piece = PIECE_BISHOP * sign;
+        piece = BLACK_BISHOP;
         break;
     case 'r':
-        piece = PIECE_ROOK * sign;
+        piece = BLACK_ROOK;
         break;
     case 'q':
-        piece = PIECE_QUEEN * sign;
+        piece = BLACK_QUEEN;
         break;
     case 'k':
-        piece = PIECE_KING * sign;
+        piece = BLACK_KING;
+        break;
+    case 'P':
+        piece = WHITE_PAWN;
+        break;
+    case 'N':
+        piece = WHITE_KNIGHT;
+        break;
+    case 'B':
+        piece = WHITE_BISHOP;
+        break;
+    case 'R':
+        piece = WHITE_ROOK;
+        break;
+    case 'Q':
+        piece = WHITE_QUEEN;
+        break;
+    case 'K':
+        piece = WHITE_KING;
         break;
     default:
         piece = PIECE_NONE;
@@ -74,11 +92,9 @@ piece_t char_to_piece(char c)
 void position_set_fen(position_t *pos, const char *fen) {
     if (!pos) return;    
 
-    memset(pos->board, PIECE_NONE, BOARD_RANKS * BOARD_FILES);
-
     fen_reader_init(fen);
 
-    int rank = BOARD_RANKS - 1;
+    int rank = RANKS - 1;
     int file = 0;
 
     while (!is_at_end())
@@ -87,16 +103,11 @@ void position_set_fen(position_t *pos, const char *fen) {
         if (is_alpha(c)) {
             piece_t piece = char_to_piece(c);
             square_t square = (square_t){rank, file};
-            set_piece(pos, square, piece);
-
-            if (match_piece(piece, PIECE_KING))
-                pos->kings[is_white(piece)] = square;
-
+            set_piece(pos, piece, square);
             file++;
         }
         else if(is_digit(c)) {
             for (int i = 0; i < c - '0'; ++i) {
-                set_empty(pos, rank, file);
                 file++;
             }
         }
@@ -114,13 +125,13 @@ void position_set_fen(position_t *pos, const char *fen) {
     }
 
     // Очерёдность хода
-    pos->flags.side_to_move = COLOR_WHITE;
+    pos->flags.side_to_move = WHITE;
     while (!is_at_end()) {
         char c = advance();
         if (c == 'w') 
-            pos->flags.side_to_move = COLOR_WHITE;
+            pos->flags.side_to_move = WHITE;
         else if (c == 'b') 
-            pos->flags.side_to_move = COLOR_BLACK;
+            pos->flags.side_to_move = BLACK;
         else if (c == ' ')
             break;
         else {

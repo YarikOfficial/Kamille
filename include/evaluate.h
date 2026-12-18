@@ -156,8 +156,4 @@ static const int king_eg_pst[8][8] = {
     { -74, -35, -18, -18, -11,  15,   4, -17},
 };
 
-static inline int pst_rank(int rank, color_t c) {
-    return c == COLOR_WHITE ? rank : BOARD_RANKS - rank - 1;
-}
-
 int evaluate(position_t *pos);

@@ -63,10 +63,6 @@ int relative_eval(tt_entry_t *tt_entry, int ply) {
     return score;
 }
 
-static bool is_mate(position_t *pos, int move_count) {
-    return move_count == 0 && is_king_in_check(pos, side_to_move(pos));
-}
-
 static bool is_3rep(position_t *pos) {
     int pos_repeats = 0;
     zhash_t hash = position_hash_peek(pos);
@@ -88,6 +84,10 @@ static bool is_50move(position_t *pos) {
 
 static bool is_stalemate(position_t *pos, int move_count) {
     return move_count == 0 && !is_king_in_check(pos, side_to_move(pos));
+}
+
+static bool is_mate(position_t *pos, int move_count) {
+    return move_count == 0 && is_king_in_check(pos, side_to_move(pos));
 }
 
 static bool is_draw(position_t *pos, int move_count) {
@@ -134,28 +134,6 @@ static void dump_search_tree(position_t *pos, int depth, int ply) {
     putchar('\n');
 }
 
-static bool any_draw_moves(position_t *pos) {
-    move_t moves[MOVES_MAX];
-    int move_count = generate_legal(pos, moves);
-    bool is_draw = false;
-    for (int i = 0; i < move_count && !is_draw; ++i) {
-        flags_t old_flags = pos->flags;
-        make_move(pos, &moves[i]);
-        is_draw = is_50move(pos) || is_3rep(pos);
-        unmake_move(pos, old_flags, &moves[i]);
-    }
-    return is_draw;
-}
-
-// CAN ONLY IN MOVE ORDER
-static inline bool is_same_move(move_t *a, move_t *b) {
-    return match_piece(a->piece, b->piece) &&
-           match_piece(a->capture, b->capture) &&
-           match_square(a->from, b->from) &&
-           match_square(a->to, b->to)     &&
-           a->promote_to == b->promote_to;
-}
-
 static inline int MVV_LVA(int value, piece_t victim, piece_t attacker) {
   return value + (type(victim) - type(attacker));
 }
@@ -165,20 +143,20 @@ piece_t get_smallest_attacker() {
 }
 
 static bool SEE(move_t *move) {
-    int value = 0;   
-    piece_t piece = get_smallest_attacker();
-    if (!match_piece(piece, PIECE_NONE))
-    {
-        // capture
-        // recursion
-        // uncapture
-    }
+    // int value = 0;   
+    // piece_t piece = get_smallest_attacker();
+    // if (!match_piece(piece, PIECE_NONE))
+    // {
+    //     // capture
+    //     // recursion
+    //     // uncapture
+    // }
     return false;
 }
 
 static bool is_killer(search_t *search, move_t *move, int ply) {
     for (size_t i = 0; i < SEARCH_KILLER_LIMIT; ++i)
-        if (is_same_move(move, &search->killers[ply][i]))
+        if (match_move(move, &search->killers[ply][i]))
             return true;
     return false;
 }
@@ -190,7 +168,7 @@ static void move_order(search_t *search, position_t *pos, move_t moves[], uint32
         move_t *move = &moves[m];
 
         // Hash Move
-        if (is_same_move(move, hash_move)) priority[m] += PRIORITY_TT_BEST;
+        if (match_move(move, hash_move)) priority[m] += PRIORITY_TT_BEST;
         // Captures
         if (is_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
         // History
@@ -224,16 +202,6 @@ static inline void swap_prio(uint32_t *a, uint32_t *b) {
     uint32_t t = *a;
     *a = *b;
     *b = t;
-}
-
-static bool has_non_pawns(position_t *pos, color_t side) {
-    for (int f = 0; f < BOARD_FILES; ++f) {
-    for (int r = 0; r < BOARD_RANKS; ++r) {
-        if (is_empty_rf(pos, r, f)) continue;
-        piece_t piece = get_piece(pos, (square_t){r,f});
-        if (!match_piece(piece, PIECE_PAWN) && !match_piece(piece, PIECE_KING)) return true;
-    }}
-    return false;
 }
 
 static bool can_null_move_prune(position_t *pos, int beta, int ply, int depth, bool in_check) {
@@ -276,7 +244,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
 
     // Генерируем ходы
     move_t moves[MOVES_MAX];
-    int move_count = generate_volatile(pos, moves);
+    int move_count = generate_noisy(pos, moves);
 
     uint32_t priority[MOVES_MAX];
     move_t move_none = MOVE_NONE;

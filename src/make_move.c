@@ -5,51 +5,34 @@
 #include "zobrist.h"
 
 static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
-    set_piece(pos, to, piece);
-    set_piece(pos, from, PIECE_NONE);
-
-    if (match_piece(piece, PIECE_KING))
-        pos->kings[is_white(piece)] = to;
 }
 
 static void unmove_piece(position_t *pos, square_t from, square_t to, 
                          piece_t piece, piece_t capture) {
-    set_piece(pos, to, capture);
-    set_piece(pos, from, piece);
-
-    if (match_piece(piece, PIECE_KING))
-        pos->kings[is_white(piece)] = from;
 }
 
 static void update_castle_rights(position_t *pos, move_t *move) {
     // Отменяем право рокировки, если король или ладья
-    if (is_white_move(pos))
-    {
-        if (match_piece(move->piece, PIECE_KING))
-        {
-            pos->flags.can_white_ks_castle = 0;
-            pos->flags.can_white_qs_castle = 0;
-        }
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, WHITE_QS_ROOK))
-            pos->flags.can_white_qs_castle = 0;
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, WHITE_KS_ROOK))
-            pos->flags.can_white_ks_castle = 0;
+    if (move->piece ==  WHITE_KING) {
+        pos->flags.can_white_ks_castle = 0;
+        pos->flags.can_white_qs_castle = 0;
     }
-    else
-    {
-        if (match_piece(move->piece, PIECE_KING))
-        {
-            pos->flags.can_black_ks_castle = 0;
-            pos->flags.can_black_qs_castle = 0;
-        }
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, BLACK_QS_ROOK))
-            pos->flags.can_black_qs_castle = 0;
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, BLACK_KS_ROOK))
-            pos->flags.can_black_ks_castle = 0;
+    else if (move->piece == WHITE_ROOK && match_square(move->from, POS_WHITE_QS_ROOK))
+        pos->flags.can_white_qs_castle = 0;
+    else if (move->piece == WHITE_ROOK && match_square(move->from, POS_WHITE_KS_ROOK))
+        pos->flags.can_white_ks_castle = 0;
+
+    if (move->piece == BLACK_KING) {
+        pos->flags.can_black_ks_castle = 0;
+        pos->flags.can_black_qs_castle = 0;
     }
+    else if (move->piece == BLACK_ROOK && match_square(move->from, POS_BLACK_QS_ROOK))
+        pos->flags.can_black_qs_castle = 0;
+    else if (move->piece == BLACK_ROOK && match_square(move->from, POS_BLACK_KS_ROOK))
+        pos->flags.can_black_ks_castle = 0;
 
     // Отменяем право рокировки, если ладью съели
-    if (match_piece(move->capture, PIECE_ROOK)) {
+    if (move->capture == PIECE_ROOK) {
         if (match_square(move->to, WHITE_KS_ROOK))
             pos->flags.can_white_ks_castle = false;
         else if (match_square(move->to, WHITE_QS_ROOK))

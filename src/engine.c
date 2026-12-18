@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <threads.h>
+#include <stdlib.h>
 
 #include "engine.h"
 
@@ -143,7 +144,7 @@ void engine_search() {
             break;
     }
 
-    if (match_square(best.to, SQUARE_NONE)) {
+    if (match_move(&best, &MOVE_NONE)) {
         engine_error("Couldn't find any moves");      
         return;
     }
