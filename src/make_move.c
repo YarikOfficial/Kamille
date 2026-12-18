@@ -4,50 +4,48 @@
 #include "position.h"
 #include "zobrist.h"
 
-static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
+static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
     pos->pieces[piece] |= 1ULL << to;
     pos->pieces[piece] &= ~(1ULL << from);
+    if (capture != PIECE_NONE) pos->pieces[capture] &= ~(1ULL << to);
 }
 
 static void unmove_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
     pos->pieces[piece] |= 1ULL << from;
     pos->pieces[piece] &= ~(1ULL << to);
-    pos->pieces[capture] |= 1ULL << to;
+    if (capture != PIECE_NONE) pos->pieces[capture] |= 1ULL << to;
 }
 
 static void update_castle_rights(position_t *pos, move_t *move) {
-    // Отменяем право рокировки, если король или ладья
-    if (move->piece ==  WHITE_KING) {
+    // Отменяем право рокировки, если король сдвинулся
+    if (move->piece == WHITE_KING) {
         pos->flags.can_white_ks_castle = 0;
         pos->flags.can_white_qs_castle = 0;
     }
-    else if (move->piece == WHITE_ROOK && move->from == POS_WHITE_QS_ROOK)
-        pos->flags.can_white_qs_castle = 0;
-    else if (move->piece == WHITE_ROOK && move->from == POS_WHITE_KS_ROOK)
-        pos->flags.can_white_ks_castle = 0;
-
-    if (move->piece == BLACK_KING) {
+    else if (move->piece == BLACK_KING) {
         pos->flags.can_black_ks_castle = 0;
         pos->flags.can_black_qs_castle = 0;
     }
-    else if (move->piece == BLACK_ROOK && move->from == POS_BLACK_QS_ROOK)
+
+    // Отменяем право рокировки если ладья сдвинулась
+    if (move->from == POS_WHITE_QS_ROOK)
+        pos->flags.can_white_qs_castle = 0;
+    else if (move->from == POS_WHITE_KS_ROOK)
+        pos->flags.can_white_ks_castle = 0;
+    else if (move->from == POS_BLACK_QS_ROOK)
         pos->flags.can_black_qs_castle = 0;
-    else if (move->piece == BLACK_ROOK && move->from == POS_BLACK_KS_ROOK)
+    else if (move->from == POS_BLACK_KS_ROOK)
         pos->flags.can_black_ks_castle = 0;
 
     // Отменяем право рокировки, если ладью съели
-    if (move->capture == WHITE_ROOK) {
-        if (move->to == POS_WHITE_KS_ROOK)
-            pos->flags.can_white_ks_castle = false;
-        else if (move->to == POS_WHITE_QS_ROOK)
-            pos->flags.can_white_qs_castle = false;
-    }
-    else if (move->capture == BLACK_ROOK) {
-        if (move->to == POS_BLACK_KS_ROOK)
-            pos->flags.can_black_ks_castle = false;
-        else if (move->to == POS_BLACK_QS_ROOK)
-            pos->flags.can_black_qs_castle = false;
-    }
+    if (move->to == POS_WHITE_KS_ROOK)
+        pos->flags.can_white_ks_castle = false;
+    else if (move->to == POS_WHITE_QS_ROOK)
+        pos->flags.can_white_qs_castle = false;
+    else if (move->to == POS_BLACK_KS_ROOK)
+        pos->flags.can_black_ks_castle = false;
+    else if (move->to == POS_BLACK_QS_ROOK)
+        pos->flags.can_black_qs_castle = false;
 }
 
 static void castle(position_t *pos, move_t *move) 
@@ -57,13 +55,13 @@ static void castle(position_t *pos, move_t *move)
 
     // Двигаем ладью
     if (move->to == POS_WHITE_KS_CASTLE_KING)
-        move_piece(pos, POS_WHITE_KS_ROOK, POS_WHITE_KS_CASTLE_ROOK, WHITE_ROOK);
+        move_piece(pos, POS_WHITE_KS_ROOK, POS_WHITE_KS_CASTLE_ROOK, WHITE_ROOK, PIECE_NONE);
     else if (move->to == POS_WHITE_QS_CASTLE_KING)
-        move_piece(pos, POS_WHITE_QS_ROOK, POS_WHITE_QS_CASTLE_ROOK, WHITE_ROOK);
+        move_piece(pos, POS_WHITE_QS_ROOK, POS_WHITE_QS_CASTLE_ROOK, WHITE_ROOK, PIECE_NONE);
     else if (move->to == POS_BLACK_KS_CASTLE_KING)
-        move_piece(pos, POS_BLACK_KS_ROOK, POS_BLACK_KS_CASTLE_ROOK, BLACK_ROOK);
+        move_piece(pos, POS_BLACK_KS_ROOK, POS_BLACK_KS_CASTLE_ROOK, BLACK_ROOK, PIECE_NONE);
     else if (move->to == POS_BLACK_QS_CASTLE_KING)
-        move_piece(pos, POS_BLACK_QS_ROOK, POS_BLACK_QS_CASTLE_ROOK, BLACK_ROOK);
+        move_piece(pos, POS_BLACK_QS_ROOK, POS_BLACK_QS_CASTLE_ROOK, BLACK_ROOK, PIECE_NONE);
 }
 
 static void update_en_passant_target(position_t *pos, move_t *move) {
@@ -100,8 +98,8 @@ static void promote(position_t *pos, move_t *move)
     if (get_rank(move->to) != RANK_BLACK_PROMOTION && !is_white_move(pos)) return;
 
     // заменяем на повышенную фигуру
-    pos->pieces[move->piece] &= ~(1ULL < move->to);
-    pos->pieces[move->promote_to] |= 1ULL < move->to;
+    pos->pieces[move->piece] &= ~(1ULL << move->to);
+    pos->pieces[move->promote_to] |= 1ULL << move->to;
 }
 
 static void ply_count(position_t *pos, move_t *move)
@@ -119,7 +117,7 @@ void make_move(position_t *pos, move_t *move)
     zobrist_update(pos, move);
 
     // Передвинуть фигуру
-    move_piece(pos, move->from, move->to, move->piece);
+    move_piece(pos, move->from, move->to, move->piece, move->capture);
 
     // Рокировка
     castle(pos, move);

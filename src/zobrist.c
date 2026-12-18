@@ -4,8 +4,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-static zhash_t zobrist_keys[RANKS * FILES][PIECE_COUNT];
-static zhash_t zobrist_side[COLOR_COUNT];
+static zhash_t zobrist_keys[RANKS * FILES][PIECE_NB];
+static zhash_t zobrist_side[COLOR_NB];
 static zhash_t zobrist_castling[CASTLING_VARIATIONS];
 static zhash_t zobrist_en_passant[FILES];
 
@@ -28,7 +28,7 @@ void zobrist_generate_keys() {
     splitmix_srand(ZOBRIST_SEED);
     
     for (int b = 0; b < RANKS * FILES; ++b) {
-    for (int p = 0; p < PIECE_COUNT; ++p) {
+    for (int p = 0; p < PIECE_NB; ++p) {
         zobrist_keys[b][p] = splitmix_rand();
     }}
 
@@ -48,8 +48,9 @@ zhash_t zobrist_compute(position_t *pos) {
     zhash_t hash = 0;
 
     // Фигуры
-    for (int p = 0; p < PIECE_COUNT; ++p) {
+    for (int p = 0; p < PIECE_NB; ++p) {
         // hash ^= zobrist_keys[bit][p];
+        // ...
     }
 
     // Сторона

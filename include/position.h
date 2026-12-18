@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdlib.h>
+#include <assert.h>
 
 #define FILES 8
 #define RANKS 8
@@ -12,7 +14,7 @@
 typedef enum : uint8_t {
     BLACK,
     WHITE,
-    COLOR_COUNT,
+    COLOR_NB,
     COLOR_NONE
 } color_t;
 
@@ -29,9 +31,19 @@ typedef enum : uint8_t {
     WHITE_ROOK,
     WHITE_QUEEN,
     WHITE_KING,
-    PIECE_COUNT,
+    PIECE_NB,
     PIECE_NONE
 } piece_t;
+
+typedef enum : uint8_t {
+    PAWN,
+    KNIGHT,
+    BISHOP,
+    ROOK,
+    QUEEN,
+    KING,
+    PIECE_TYPE_NB,
+} piece_type_t;
 
 typedef int8_t square_t;
 #define SQUARE_NONE ((square_t)(-1))
@@ -57,28 +69,57 @@ typedef int8_t square_t;
 #define RANK_WHITE_PROMOTION 7
 #define RANK_BLACK_PROMOTION 0
 
+enum
+{
+    SQ_A1, SQ_B1, SQ_C1, SQ_D1, SQ_E1, SQ_F1, SQ_G1, SQ_H1,
+    SQ_A2, SQ_B2, SQ_C2, SQ_D2, SQ_E2, SQ_F2, SQ_G2, SQ_H2,
+    SQ_A3, SQ_B3, SQ_C3, SQ_D3, SQ_E3, SQ_F3, SQ_G3, SQ_H3,
+    SQ_A4, SQ_B4, SQ_C4, SQ_D4, SQ_E4, SQ_F4, SQ_G4, SQ_H4,
+    SQ_A5, SQ_B5, SQ_C5, SQ_D5, SQ_E5, SQ_F5, SQ_G5, SQ_H5,
+    SQ_A6, SQ_B6, SQ_C6, SQ_D6, SQ_E6, SQ_F6, SQ_G6, SQ_H6,
+    SQ_A7, SQ_B7, SQ_C7, SQ_D7, SQ_E7, SQ_F7, SQ_G7, SQ_H7,
+    SQ_A8, SQ_B8, SQ_C8, SQ_D8, SQ_E8, SQ_F8, SQ_G8, SQ_H8,
+    SQ_NONE,
+    SQUARE_NB = 64
+};
+
 typedef struct flags_s{
     uint16_t halfmoves;
     square_t ep_target;
-    int8_t side_to_move; // -1 or +1 
+    color_t side_to_move;
     bool can_white_qs_castle;
     bool can_white_ks_castle;
     bool can_black_qs_castle;
     bool can_black_ks_castle;
 } flags_t;
 
+typedef uint64_t bb_t;
+
 typedef struct position_s {
-    // int8_t board[BOARD_RANKS * BOARD_FILES];
-    uint64_t pieces[PIECE_COUNT];
+    piece_t mailbox[SQUARE_NB]; // TODO: EMPTY NOW
+    bb_t pieces[PIECE_NB];
+    bb_t attacks[PIECE_TYPE_NB][SQUARE_NB];
     flags_t flags;
 
     uint64_t hash_history[GAME_MAX];
-    int hash_history_count;
+    size_t hash_history_count;
 } position_t;
+
+// Bitboards
+static inline square_t bb_first(bb_t bb) {
+    assert(bb != 0);
+    return __builtin_ctzll(bb);
+}
+
+static inline square_t bb_pop(bb_t *bb) {
+    square_t sq = bb_first(*bb);
+    *bb &= *bb - 1;
+    return sq;
+}
 
 // PIECES
 static inline piece_t get_piece(position_t *pos, square_t sq) {
-    for (int p = 0; p < PIECE_COUNT; ++p) {
+    for (int p = 0; p < PIECE_NB; ++p) {
         if (pos->pieces[p] & (1ULL << sq)) return p;
     }
     return PIECE_NONE;
@@ -89,6 +130,15 @@ static inline void set_piece(position_t *pos, piece_t piece, square_t sq) {
 }
 
 char piece_to_char(piece_t piece);
+
+static inline int pop_count(int x) {
+    int count = 0;
+    while (x) {
+        count++;
+        x &= x - 1;
+    }
+    return count;
+}
 
 // COLORS
 static inline color_t color(piece_t piece) {

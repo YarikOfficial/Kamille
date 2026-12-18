@@ -13,12 +13,12 @@ static inline int pst_rank(int rank, color_t c) {
 
 int evaluate(position_t *pos) {
     int phase = 0; // Фаза игры
-    int value_mg[PIECE_COUNT] = {};
-    int value_eg[PIECE_COUNT] = {};
+    int value_mg[PIECE_NB] = {};
+    int value_eg[PIECE_NB] = {};
     // Дополнительные данные для эвристик
-    int pawns[COLOR_COUNT][FILES] = {0}; // Для сдвоенных пешек
-    int bishops[COLOR_COUNT] = {0}; // Для пар слонов
-    int rooks[COLOR_COUNT][FILES] = {0}; // Для открытых линий
+    int pawns[COLOR_NB][FILES] = {0}; // Для сдвоенных пешек
+    int bishops[COLOR_NB] = {0}; // Для пар слонов
+    int rooks[COLOR_NB][FILES] = {0}; // Для открытых линий
 
     //...
 

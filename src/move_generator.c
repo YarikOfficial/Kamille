@@ -3,6 +3,8 @@
 #include "position.h"
 #include "profile.h"
 
+#include <stdint.h>
+
 static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) {
     if (!move->castle) return false;
 
@@ -22,8 +24,37 @@ static bool is_move_legal(position_t *pos, move_t *move) {
     return legal;
 }
 
+int generate_piece(position_t *pos, move_t *moves, piece_t piece) {
+    bb_t bb = pos->pieces[piece];
+
+    size_t count = 0;
+    while (bb) {
+        square_t from = bb_pop(&bb);
+        bb_t valid_moves = pos->attacks[piece][from];
+        square_t to = bb_pop(&valid_moves);
+
+        while (valid_moves) {
+            move_t move = {
+                from, to,
+                piece, get_piece(pos, to), 
+                PIECE_NONE, false, false
+            };
+            moves[count++] = move;
+        }
+    }
+
+    return count;
+}
+
 int generate_all(position_t *pos, move_t *moves) {
     int move_count = 0;
+
+    piece_t from = is_white_move(pos) ? WHITE_PAWN : BLACK_PAWN;
+    piece_t to = is_white_move(pos) ? WHITE_KING : BLACK_KING;
+    for (piece_t p = from; p <= to; ++p) {
+        move_count += generate_piece(pos, moves, p);
+    }
+
     return move_count;
 }
 
