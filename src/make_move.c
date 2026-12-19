@@ -6,15 +6,15 @@
 #include "zobrist.h"
 
 static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
-    bb_set(&pos->pieces[piece], to);
-    bb_reset(&pos->pieces[piece], from);
-    if (capture != PIECE_NONE) bb_reset(&pos->pieces[capture], to);
+    piece_set(pos, piece, to);
+    piece_reset(pos, piece, from);
+    if (capture != PIECE_NONE) piece_reset(pos, capture, to);
 }
 
 static void unmove_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
-    bb_set(&pos->pieces[piece], from);
-    bb_reset(&pos->pieces[piece], to);
-    if (capture != PIECE_NONE) bb_set(&pos->pieces[capture], to);
+    piece_set(pos, piece, from);
+    piece_reset(pos, piece, to);
+    if (capture != PIECE_NONE) piece_set(pos, capture, to);
 }
 
 static void update_castle_rights(position_t *pos, move_t *move) {
@@ -84,10 +84,10 @@ static void en_passant(position_t *pos, move_t *move)
 
     // Удаляем взятую на проходе пешку
     if (move->piece == WHITE_PAWN) {
-        bb_reset(&pos->pieces[BLACK_PAWN], move->to + SOUTH);
+        piece_reset(pos, BLACK_PAWN, move->to + SOUTH);
     }
     else if (move->piece == BLACK_PAWN) {
-        bb_reset(&pos->pieces[WHITE_PAWN], move->to + NORTH);
+        piece_reset(pos, WHITE_PAWN, move->to + NORTH);
     }
 }
 
@@ -99,8 +99,8 @@ static void promote(position_t *pos, move_t *move)
     if (get_rank(move->to) != RANK_BLACK_PROMOTION && !is_white_move(pos)) return;
 
     // заменяем на повышенную фигуру
-    bb_reset(&pos->pieces[move->piece], move->to);
-    bb_set(&pos->pieces[move->promote_to], move->to);
+    piece_reset(pos, move->piece, move->to);
+    piece_set(pos, move->promote_to, move->to);
 }
 
 static void ply_count(position_t *pos, move_t *move)
@@ -114,6 +114,11 @@ static void ply_count(position_t *pos, move_t *move)
 
 void make_move(position_t *pos, move_t *move)
 {
+    assert(move->en_passant == (move->to == pos->flags.ep_target));
+    assert(type(move->capture) != KING);
+    assert(is_square_valid(move->from));
+    assert(is_square_valid(move->to));
+
     // Хеш
     zobrist_update(pos, move);
 
@@ -162,13 +167,13 @@ static void unen_passant(position_t *pos, move_t *move)
     int dir = is_white(move->piece) ? SOUTH : NORTH;
     square_t target = move->to + dir;
 
-    set_piece(pos, is_white(move->piece) ? BLACK_PAWN : WHITE_PAWN, target);
+    piece_set(pos, is_white(move->piece) ? BLACK_PAWN : WHITE_PAWN, target);
 }
 
 static void unpromote(position_t *pos, move_t *move) {
     if (move->promote_to == PIECE_NONE) return;
 
-    bb_reset(&pos->pieces[move->promote_to], move->to);
+    piece_reset(pos, move->promote_to, move->to);
 }
 
 void unmake_move(position_t *pos, flags_t old_flags, move_t *move) 

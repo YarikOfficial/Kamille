@@ -3,6 +3,7 @@
 #include "position.h"
 #include "profile.h"
 #include "engine.h"
+#include "bitboard.h"
 
 #include <stdint.h>
 
@@ -27,13 +28,15 @@ static bool is_move_legal(position_t *pos, move_t *move) {
     return legal;
 }
 
-int generate_piece(position_t *pos, move_t *moves, piece_t piece) {
+static int generate_piece_moves(position_t *pos, move_t *moves, piece_t piece) {
     bb_t bb = pos->pieces[piece];
+    bb_t friends = pos->occupancy[color(piece)];
 
     size_t count = 0;
     while (bb) {
         square_t from = bb_pop(&bb);
-        bb_t valid_moves = engine.attacks[type(piece)][from];
+        bb_t attack = attacks(piece, from);
+        bb_t valid_moves = attack & ~friends;
 
         while (valid_moves) {
             square_t to = bb_pop(&valid_moves);
@@ -55,7 +58,7 @@ int generate_all(position_t *pos, move_t *moves) {
     piece_t from = is_white_move(pos) ? WHITE_PAWN : BLACK_PAWN;
     piece_t to = is_white_move(pos) ? WHITE_KING : BLACK_KING;
     for (piece_t p = from; p <= to; ++p) {
-        move_count += generate_piece(pos, moves + move_count, p);
+        move_count += generate_piece_moves(pos, moves + move_count, p);
     }
 
     return move_count;

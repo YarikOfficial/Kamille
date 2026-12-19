@@ -7,10 +7,6 @@ static inline int phase_lerp(int phase, int mg, int eg) {
     return (eg * (MAX_PHASE - phase) + mg * phase) / MAX_PHASE;
 }
 
-static inline int pst_rank(int rank, color_t c) {
-    return c == WHITE ? rank : RANKS - rank - 1;
-}
-
 int evaluate(position_t *pos) {
     int phase = 0; // Фаза игры
     int value_mg[PIECE_NB] = {};
@@ -24,8 +20,10 @@ int evaluate(position_t *pos) {
         bb_t bb = pos->pieces[p];
         while (bb) {
             square_t sq = bb_pop(&bb);
+            // Добавляем значения фигур в будущую оценку
             value_mg[p] += piece_values[p] + mg_pst[p][sq];
             value_eg[p] += piece_values[p] + eg_pst[p][sq];
+            // Добавляем фигуры кроме пешек в фазу
             if (type(p) != PAWN) phase += abs(piece_values[p]);
         }
     }

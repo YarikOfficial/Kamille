@@ -45,23 +45,23 @@ static void calc_time_budget(search_t *search)
     search->time_budget = time_budget;
 }
 
-static void dump_tt_pv(search_t *search) {
-    int depth = search->cur_depth;
-    position_t t_pos = engine.pos;
-    position_hash_push(&t_pos, zobrist_compute(&t_pos));
-    for (int i = 0; i < search->pv_len[0]; ++i) {
-        make_move(&t_pos, &search->pv[0][i]);
-        depth--;
-    }
-    tt_entry_t t_entry = tt_read(position_hash_peek(&t_pos));
-    while (is_entry_valid(&t_entry, &t_pos, depth, -INFINITY, INFINITY)) {
-        if (depth <= 0) break;
-        make_move(&t_pos, &t_entry.best_move);
-        print_move(&t_entry.best_move, " ");
-        t_entry = tt_read(position_hash_peek(&t_pos));
-        depth--;
-    }
-}
+// static void dump_tt_pv(search_t *search) {
+//     int depth = search->cur_depth;
+//     position_t t_pos = engine.pos;
+//     position_hash_push(&t_pos, zobrist_compute(&t_pos));
+//     for (int i = 0; i < search->pv_len[0]; ++i) {
+//         make_move(&t_pos, &search->pv[0][i]);
+//         depth--;
+//     }
+//     tt_entry_t t_entry = tt_read(position_hash_peek(&t_pos));
+//     while (is_entry_valid(&t_entry, &t_pos, depth, -INFINITY, INFINITY)) {
+//         if (depth <= 0) break;
+//         make_move(&t_pos, &t_entry.best_move);
+//         print_move(&t_entry.best_move, " ");
+//         t_entry = tt_read(position_hash_peek(&t_pos));
+//         depth--;
+//     }
+// }
 
 static void print_score(int score) {
     if (score >= VALUE_MATE - SEARCH_DEPTH_MAX) {
@@ -184,52 +184,7 @@ static void engine_init_lookup()
         engine.lmrTable[d][m] = (double)0.99 + log(d) * log(m) / 3.14;
     }}
 
-    // Attacks
-    static const direction_t dirs_king[8] = {-9, -8, -7, -1, 1, 7, 8, 9};
-    static const direction_t dirs_knight[8] = {-17, -15, -10, -6, 6, 10, 15, 17};
-    static const direction_t dirs_bishop[4] = {-9, -7, 7, 9};
-    static const direction_t dirs_rook[4] = {-8, -1, 1, 8};
-
-    // Пешки
-    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
-        bb_t bb = square_bb(sq);
-        bb_t nw = bb + NORTH_WEST;
-        bb_t ne = bb + NORTH_EAST;
-        bb_t sw = bb + SOUTH_WEST;
-        bb_t se = bb + SOUTH_EAST;
-
-        if (is_square_valid(nw) && dist_square(sq, nw) == 1)
-            bb_set(&engine.attacks_pawn[WHITE][sq], nw);
-        if (is_square_valid(ne) && dist_square(sq, ne) == 1)
-            bb_set(&engine.attacks_pawn[WHITE][sq], ne);
-        if (is_square_valid(sw) && dist_square(sq, sw) == 1)
-            bb_set(&engine.attacks_pawn[BLACK][sq], sw);
-        if (is_square_valid(se) && dist_square(sq, se) == 1)
-            bb_set(&engine.attacks_pawn[BLACK][sq], se);
-    }
-    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
-        // Король и конь
-        for (int i = 0; i < 8; ++i) {
-            const square_t knight_to = sq + dirs_knight[i];
-            const square_t king_to = sq + dirs_king[i];
-            if (is_square_valid(knight_to) && dist_square(sq, knight_to) == 2) 
-                bb_set(&engine.attacks[KNIGHT][sq], knight_to);
-            if (is_square_valid(king_to) && dist_square(sq, king_to) == 1) 
-                bb_set(&engine.attacks[KING][sq], king_to);
-        }
-        // Скользящие
-        for (int i = 0; i < 4; ++i) {
-            const square_t rook_to = sq + dirs_rook[i];
-            const square_t bishop_to = sq + dirs_bishop[i];
-            if (is_square_valid(rook_to) && dist_square(sq, rook_to) == 1) 
-                bb_set(&engine.attacks[ROOK][sq], rook_to);
-            if (is_square_valid(bishop_to) && dist_square(sq, bishop_to) == 1) 
-                bb_set(&engine.attacks[BISHOP][sq], bishop_to);
-        }
-    }
-    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
-        engine.attacks[QUEEN][sq] = engine.attacks[ROOK][sq] | engine.attacks[BISHOP][sq];
-    }
+    bitboard_init();
 }
 
 void engine_start() {

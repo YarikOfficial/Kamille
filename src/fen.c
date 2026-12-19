@@ -94,6 +94,7 @@ void position_set_fen(position_t *pos, const char *fen) {
 
     // Обнуляем битборды
     memset(pos->pieces, 0, sizeof(pos->pieces));
+    memset(pos->occupancy, 0, sizeof(pos->occupancy));
 
     fen_reader_init(fen);
 
@@ -106,7 +107,7 @@ void position_set_fen(position_t *pos, const char *fen) {
         if (is_alpha(c)) {
             piece_t piece = char_to_piece(c);
             square_t sq = to_square(rank, file);
-            set_piece(pos, piece, sq);
+            piece_set(pos, piece, sq);
             file++;
         }
         else if(is_digit(c)) {
