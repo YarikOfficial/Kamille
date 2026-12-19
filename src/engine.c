@@ -195,18 +195,18 @@ static void engine_init_lookup()
         for (int i = 0; i < 8; ++i) {
             const square_t knight_to = sq + dirs_knight[i];
             const square_t king_to = sq + dirs_king[i];
-            if (is_square_valid(knight_to)) 
+            if (is_square_valid(knight_to) && dist_square(sq, knight_to) == 2) 
                 bb_set(&engine.attacks[KNIGHT][sq], knight_to);
-            if (is_square_valid(king_to)) 
+            if (is_square_valid(king_to) && dist_square(sq, king_to) == 1) 
                 bb_set(&engine.attacks[KING][sq], king_to);
         }
         // Скользящие
         for (int i = 0; i < 4; ++i) {
             const square_t rook_to = sq + dirs_rook[i];
             const square_t bishop_to = sq + dirs_bishop[i];
-            if (is_square_valid(rook_to)) 
+            if (is_square_valid(rook_to) && dist_square(sq, rook_to) == 1) 
                 bb_set(&engine.attacks[ROOK][sq], rook_to);
-            if (is_square_valid(bishop_to)) 
+            if (is_square_valid(bishop_to) && dist_square(sq, bishop_to) == 1) 
                 bb_set(&engine.attacks[BISHOP][sq], bishop_to);
         }
         bb_set(&engine.attacks[PAWN][sq], SQ_E4);

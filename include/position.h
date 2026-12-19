@@ -146,11 +146,17 @@ static inline bool has_non_pawns(position_t *pos, color_t side) {
 }
 
 // SQUARES
+static inline bool is_square_valid(square_t sq) {
+    return sq < SQUARE_NB;
+}
+
 static inline uint8_t get_rank(square_t sq) {
+    assert(is_square_valid(sq));
     return sq / FILES;
 }
 
 static inline uint8_t get_file(square_t sq) {
+    assert(is_square_valid(sq));
     return sq % FILES;
 }
 
@@ -161,8 +167,25 @@ static inline square_t to_square(uint8_t rank, uint8_t file) {
 static inline bool is_square_attacked(position_t *pos, square_t sq, color_t by_side) {
     return false;
 }
-static inline bool is_square_valid(square_t sq) {
-    return sq < SQUARE_NB;
+
+static inline uint8_t dist_rank(square_t a, square_t b) {
+    assert(is_square_valid(a));
+    assert(is_square_valid(b));
+    return abs((int8_t)get_rank(a) - get_rank(b));
+}
+
+static inline uint8_t dist_file(square_t a, square_t b) {
+    assert(is_square_valid(a));
+    assert(is_square_valid(b));
+    return abs((int8_t)get_file(a) - get_file(b));
+}
+
+static inline uint8_t dist_square(square_t a, square_t b) {
+    assert(is_square_valid(a));
+    assert(is_square_valid(b));
+    uint8_t r = dist_rank(a, b);
+    uint8_t f = dist_file(a, b);
+    return r < f ? r : f;
 }
 
 // Bitboards
