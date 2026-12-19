@@ -18,7 +18,7 @@ enum {
     VALUE_STOP = (VALUE_INFINITE + 1)
 };
 
-const static uint32_t piece_values[PIECE_NB] = {
+const static int32_t piece_values[PIECE_NB] = {
     [BLACK_PAWN]   = -VALUE_PAWN,
     [BLACK_KNIGHT] = -VALUE_KNIGHT,
     [BLACK_BISHOP] = -VALUE_BISHOP,

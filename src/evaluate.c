@@ -26,6 +26,7 @@ int evaluate(position_t *pos) {
             square_t sq = bb_pop(&bb);
             value_mg[p] += piece_values[p] + mg_pst[p][sq];
             value_eg[p] += piece_values[p] + eg_pst[p][sq];
+            if (type(p) != PAWN) phase += abs(piece_values[p]);
         }
     }
 
