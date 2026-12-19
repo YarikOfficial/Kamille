@@ -26,8 +26,8 @@
 #define POS_BLACK_QS_CASTLE_ROOK to_square(7, 3)
 
 // Повышения
-#define RANK_WHITE_PROMOTION 7
-#define RANK_BLACK_PROMOTION 0
+#define RANK_WHITE_PROMOTION RANK_8
+#define RANK_BLACK_PROMOTION RANK_1
 
 typedef struct flags_s{
     uint16_t halfmoves;

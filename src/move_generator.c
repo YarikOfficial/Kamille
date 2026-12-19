@@ -1,4 +1,5 @@
 #include "move_generator.h"
+#include "chess_types.h"
 #include "make_move.h"
 #include "position.h"
 #include "profile.h"
@@ -6,6 +7,7 @@
 #include "bitboard.h"
 
 #include <stdint.h>
+#include <stdio.h>
 
 extern engine_t engine;
 
@@ -28,6 +30,71 @@ static bool is_move_legal(position_t *pos, move_t *move) {
     return legal;
 }
 
+static int generate_promotes(move_t *moves, bool is_white, 
+    square_t from, square_t to, piece_t piece, piece_t capture) 
+{
+    size_t count = 0;
+    piece_t start = is_white ? WHITE_KNIGHT : BLACK_KNIGHT;
+    piece_t end = is_white ? WHITE_QUEEN : BLACK_QUEEN;
+    for (piece_t p = start; p <= end; ++p) {
+        move_t move = {
+            from, to,
+            piece, capture,
+            p, false, false
+        };
+        moves[count++] = move;
+    }
+
+    return count;
+}
+
+static int generate_pawn_moves(position_t *pos, move_t *moves, bool is_white) {
+    const piece_t piece = is_white ? WHITE_PAWN : BLACK_PAWN;
+
+    bb_t bb = pos->pieces[piece];
+    const bb_t friends = pos->occupancy[color(piece)];
+    const bb_t enemies = pos->occupancy[opposite(color(piece))];
+    const bb_t everyone = friends | enemies;
+
+    const direction_t dir = is_white ? NORTH : SOUTH;
+    const uint8_t start_rank = is_white ? RANK_2 : RANK_7;
+    const uint8_t promote_rank = is_white ? RANK_8 : RANK_1;
+
+    size_t count = 0;
+    while (bb) {
+        square_t from = bb_pop(&bb);
+        bb_t moves_valid = attacks(piece, from) & enemies;
+        // Обычный ход
+        bb_t move_one = bb_square(from + dir) & ~everyone;
+        moves_valid |= move_one;
+        // Двойной ход
+        if ((get_rank(from) == start_rank) && move_one) {
+            bb_t move_double = bb_square(from + 2 * dir) & ~everyone;
+            moves_valid |= move_double;
+        }
+
+        // Генерируем ходы
+        while (moves_valid) {
+            square_t to = bb_pop(&moves_valid);
+            if (get_rank(to) == promote_rank) {
+                count += generate_promotes(moves + count, is_white, from, to, piece, get_piece(pos, to));
+            }
+            else {
+                if (get_rank(to) == RANK_1) printf("rank %d\n", get_rank(to));
+                bool ep = to == pos->flags.ep_target;
+                move_t move = {
+                    from, to,
+                    piece, get_piece(pos, to), 
+                    PIECE_NONE, ep, false
+                };
+                moves[count++] = move;
+            }
+        }
+    }
+
+    return count;
+}
+
 static int generate_piece_moves(position_t *pos, move_t *moves, piece_t piece) {
     bb_t bb = pos->pieces[piece];
     bb_t friends = pos->occupancy[color(piece)];
@@ -35,15 +102,18 @@ static int generate_piece_moves(position_t *pos, move_t *moves, piece_t piece) {
     size_t count = 0;
     while (bb) {
         square_t from = bb_pop(&bb);
-        bb_t attack = attacks(piece, from);
-        bb_t valid_moves = attack & ~friends;
+        bb_t moves_all = attacks(piece, from);
+        bb_t moves_valid = moves_all & ~friends;
 
-        while (valid_moves) {
-            square_t to = bb_pop(&valid_moves);
+        // Генерируем ходы
+        while (moves_valid) {
+            square_t to = bb_pop(&moves_valid);
+
+            bool castle = type(piece) == KING && dist_file(from, to) >= 2;
             move_t move = {
                 from, to,
                 piece, get_piece(pos, to), 
-                PIECE_NONE, false, false
+                PIECE_NONE, false, castle
             };
             moves[count++] = move;
         }
@@ -55,7 +125,9 @@ static int generate_piece_moves(position_t *pos, move_t *moves, piece_t piece) {
 int generate_all(position_t *pos, move_t *moves) {
     int move_count = 0;
 
-    piece_t from = is_white_move(pos) ? WHITE_PAWN : BLACK_PAWN;
+    move_count += generate_pawn_moves(pos, moves, is_white_move(pos));
+
+    piece_t from = is_white_move(pos) ? WHITE_KNIGHT : BLACK_KNIGHT;
     piece_t to = is_white_move(pos) ? WHITE_KING : BLACK_KING;
     for (piece_t p = from; p <= to; ++p) {
         move_count += generate_piece_moves(pos, moves + move_count, p);

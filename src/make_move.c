@@ -95,9 +95,6 @@ static void promote(position_t *pos, move_t *move)
 {
     if (move->promote_to == PIECE_NONE) return;
 
-    if (get_rank(move->to) != RANK_WHITE_PROMOTION && is_white_move(pos)) return;
-    if (get_rank(move->to) != RANK_BLACK_PROMOTION && !is_white_move(pos)) return;
-
     // заменяем на повышенную фигуру
     piece_reset(pos, move->piece, move->to);
     piece_set(pos, move->promote_to, move->to);
@@ -114,7 +111,9 @@ static void ply_count(position_t *pos, move_t *move)
 
 void make_move(position_t *pos, move_t *move)
 {
-    assert(move->en_passant == (move->to == pos->flags.ep_target));
+    assert(move->en_passant == ((move->to == pos->flags.ep_target) && (type(move->piece) == PAWN)));
+    assert((get_rank(move->to) == RANK_8 && move->piece == WHITE_PAWN) == (move->promote_to != PIECE_NONE)
+        || (get_rank(move->to) == RANK_1 && move->piece == BLACK_PAWN) == (move->promote_to != PIECE_NONE));
     assert(type(move->capture) != KING);
     assert(is_square_valid(move->from));
     assert(is_square_valid(move->to));

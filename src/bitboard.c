@@ -18,12 +18,12 @@ bb_t attacks(piece_t piece, square_t sq) {
 void bb_print(bb_t bb) {
     const char p = 'x', dot = '-';
     
-    for (square_t sq = SQ_H8; sq > SQ_A1; --sq) {
-        putchar((bb & (1ULL << sq)) ? p : dot);
-        if (sq % FILES == 0) putchar('\n');
+    for (int8_t r = RANKS - 1; r >= 0; --r) {
+        for (int8_t f = 0; f < FILES; ++f) {
+            putchar(bb & (1ULL << to_square(r, f)) ? p : dot);
+        }
+        putchar('\n');
     }
-    putchar((bb & (1ULL << SQ_A1)) ? p : dot);
-    putchar('\n');
 }
 
 void bitboard_init() {
