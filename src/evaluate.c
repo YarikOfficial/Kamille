@@ -20,7 +20,14 @@ int evaluate(position_t *pos) {
     int bishops[COLOR_NB] = {0}; // Для пар слонов
     int rooks[COLOR_NB][FILES] = {0}; // Для открытых линий
 
-    //...
+    for (piece_t p = BLACK_PAWN; p < PIECE_NB; ++p) {
+        bb_t bb = pos->pieces[p];
+        while (bb) {
+            square_t sq = bb_pop(&bb);
+            value_mg[p] += piece_values[p] + mg_pst[p][sq];
+            value_eg[p] += piece_values[p] + eg_pst[p][sq];
+        }
+    }
 
     int eval = 0;
     // Сглаживаем эндшпиль и миттельшпиль
