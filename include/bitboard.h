@@ -26,6 +26,10 @@ static const bb_t BB_RANK_6 = UINT64_C(0x0000FF0000000000);
 static const bb_t BB_RANK_7 = UINT64_C(0x00FF000000000000);
 static const bb_t BB_RANK_8 = UINT64_C(0xFF00000000000000);
 
+static const bb_t NOT_FILE_A = ~BB_FILE_A; 
+static const bb_t NOT_FILE_H = ~BB_FILE_H;
+
+
 enum {
     RANK_1,
     RANK_2,
@@ -51,6 +55,30 @@ void bitboard_init();
 bb_t attacks(piece_t piece, square_t sq);
 
 void bb_print(bb_t bb);
+
+static inline bb_t shift_n(bb_t bb)  {return (bb << 8);}
+static inline bb_t shift_e(bb_t bb)  {return (bb << 1) & NOT_FILE_A;}
+static inline bb_t shift_ne(bb_t bb) {return (bb << 9) & NOT_FILE_A;}
+static inline bb_t shift_nw(bb_t bb) {return (bb << 7) & NOT_FILE_H;}
+
+static inline bb_t shift_s(bb_t bb)  {return (bb >> 8);}
+static inline bb_t shift_w(bb_t bb)  {return (bb >> 1) & NOT_FILE_H;}
+static inline bb_t shift_sw(bb_t bb) {return (bb >> 9) & NOT_FILE_H;}
+static inline bb_t shift_se(bb_t bb) {return (bb >> 7) & NOT_FILE_A;}
+
+static inline bb_t shift_dir(bb_t bb, direction_t dir) {
+    switch (dir) {
+        case NORTH:      return shift_n(bb);
+        case SOUTH:      return shift_s(bb);
+        case EAST:       return shift_e(bb);
+        case WEST:       return shift_w(bb);
+        case NORTH_EAST: return shift_ne(bb);
+        case NORTH_WEST: return shift_nw(bb);
+        case SOUTH_EAST: return shift_se(bb);
+        case SOUTH_WEST: return shift_sw(bb);
+        default:         return bb;
+    }
+}
 
 static inline square_t bb_first(bb_t bb) {
     assert(bb != 0);

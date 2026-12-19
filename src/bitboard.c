@@ -16,7 +16,7 @@ bb_t attacks(piece_t piece, square_t sq) {
 }
 
 void bb_print(bb_t bb) {
-    const char p = 'x', dot = '-';
+    const char p = '1', dot = '.';
     
     for (int8_t r = RANKS - 1; r >= 0; --r) {
         for (int8_t f = 0; f < FILES; ++f) {
@@ -26,12 +26,21 @@ void bb_print(bb_t bb) {
     }
 }
 
+bb_t dumb7fill(direction_t dir, bb_t gen, bb_t pro) {
+    bb_t flood = 0;
+    while (gen) {
+        flood |= gen;
+        gen = shift_dir(gen, dir) & pro;
+    }
+    return flood;
+}
+
 void bitboard_init() {
     // Attacks
     static const direction_t dirs_king[8] = {-9, -8, -7, -1, 1, 7, 8, 9};
     static const direction_t dirs_knight[8] = {-17, -15, -10, -6, 6, 10, 15, 17};
-    static const direction_t dirs_bishop[4] = {-9, -7, 7, 9};
-    static const direction_t dirs_rook[4] = {-8, -1, 1, 8};
+    static const direction_t dirs_bishop[4] = {NORTH_EAST, NORTH_WEST, SOUTH_EAST, SOUTH_WEST};
+    static const direction_t dirs_rook[4] = {SOUTH, WEST, NORTH, EAST};
 
     // Пешки
     for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
@@ -61,12 +70,8 @@ void bitboard_init() {
         }
         // Скользящие
         for (int i = 0; i < 4; ++i) {
-            const square_t rook_to = sq + dirs_rook[i];
-            const square_t bishop_to = sq + dirs_bishop[i];
-            if (is_square_valid(rook_to) && dist_square(sq, rook_to) == 1) 
-                bb_set(&attacks_pieces[ROOK][sq], rook_to);
-            if (is_square_valid(bishop_to) && dist_square(sq, bishop_to) == 1) 
-                bb_set(&attacks_pieces[BISHOP][sq], bishop_to);
+            attacks_pieces[ROOK][sq] |= dumb7fill(dirs_rook[i], bb_square(sq), ~UINT64_C(0));
+            attacks_pieces[BISHOP][sq] |= dumb7fill(dirs_bishop[i], bb_square(sq), ~UINT64_C(0));
         }
     }
     for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
