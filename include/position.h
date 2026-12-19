@@ -185,7 +185,7 @@ static inline uint8_t dist_square(square_t a, square_t b) {
     assert(is_square_valid(b));
     uint8_t r = dist_rank(a, b);
     uint8_t f = dist_file(a, b);
-    return r < f ? r : f;
+    return r > f ? r : f;
 }
 
 // Bitboards

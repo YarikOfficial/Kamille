@@ -33,18 +33,9 @@ int evaluate(position_t *pos) {
     int eval = 0;
     // Сглаживаем эндшпиль и миттельшпиль
     if (phase > MAX_PHASE) phase = MAX_PHASE;
-    eval += phase_lerp(phase, value_mg[BLACK_PAWN],   value_eg[BLACK_PAWN]);
-    eval += phase_lerp(phase, value_mg[BLACK_KNIGHT], value_eg[BLACK_KNIGHT]);
-    eval += phase_lerp(phase, value_mg[BLACK_BISHOP], value_eg[BLACK_BISHOP]);
-    eval += phase_lerp(phase, value_mg[BLACK_ROOK],   value_eg[BLACK_ROOK]);
-    eval += phase_lerp(phase, value_mg[BLACK_QUEEN],  value_eg[BLACK_QUEEN]);
-    eval += phase_lerp(phase, value_mg[BLACK_KING],   value_eg[BLACK_KING]);
-    eval += phase_lerp(phase, value_mg[WHITE_PAWN],   value_eg[WHITE_PAWN]);
-    eval += phase_lerp(phase, value_mg[WHITE_KNIGHT], value_eg[WHITE_KNIGHT]);
-    eval += phase_lerp(phase, value_mg[WHITE_BISHOP], value_eg[WHITE_BISHOP]);
-    eval += phase_lerp(phase, value_mg[WHITE_ROOK],   value_eg[WHITE_ROOK]);
-    eval += phase_lerp(phase, value_mg[WHITE_QUEEN],  value_eg[WHITE_QUEEN]);
-    eval += phase_lerp(phase, value_mg[WHITE_KING],   value_eg[WHITE_KING]);
+    for (piece_t p = BLACK_PAWN; p < PIECE_NB; ++p) {
+        eval += phase_lerp(phase, value_mg[p], value_eg[p]);
+    }
 
     // Дополнительные факторы
     for (int f = 0; f < FILES; ++f) {
