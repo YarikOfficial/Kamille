@@ -21,9 +21,10 @@ int evaluate(position_t *pos) {
             bb_t bb = get_piece_bb(pos, piecetype, col);
             while (bb) {
                 square_t sq = bb_pop(&bb);
+                const piece_t piece = to_piece(piecetype, col);
                 // Добавляем значения фигур в будущую оценку
-                value_mg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + mg_pst[piecetype][sq]);
-                value_eg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + eg_pst[piecetype][sq]);
+                value_mg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + mg_pst[piece][sq]);
+                value_eg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + eg_pst[piece][sq]);
                 // Добавляем фигуры кроме пешек в фазу
                 if (piecetype != PAWN) phase += piece_values[piecetype];
             }
