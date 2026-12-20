@@ -144,12 +144,7 @@ static inline square_t bb_pop(bb_t *bb) {
 }
 
 static inline size_t bb_popcount(bb_t x) {
-    size_t count = 0;
-    while (x) {
-        count++;
-        x &= x - 1;
-    }
-    return count;
+    return __builtin_popcountll(x);
 }
 
 static inline bb_t bb_square(square_t sq) {
