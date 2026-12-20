@@ -1,4 +1,5 @@
 #include "search.h"
+#include "chess_types.h"
 #include "evaluate.h"
 #include "make_move.h"
 #include "position.h"
@@ -8,6 +9,7 @@
 #include "engine.h"
 
 #include <string.h>
+#include <stdlib.h>
 
 extern engine_t engine;
 
@@ -39,7 +41,7 @@ static void tt_write(zhash_t hash, int score, int depth, int ply,
 }
 
 bool is_entry_valid(tt_entry_t *entry, position_t *pos, uint32_t depth, int alpha, int beta) {
-    if (entry->hash != position_hash_peek(pos)) return false;
+    if (entry->hash != pos_hash_peek(pos)) return false;
     if (entry->depth < depth) return false;
     if (entry->halfmoves != pos->flags.halfmoves) return false;
 
@@ -63,13 +65,9 @@ int relative_eval(tt_entry_t *tt_entry, int ply) {
     return score;
 }
 
-static bool is_mate(position_t *pos, int move_count) {
-    return move_count == 0 && is_king_in_check(pos, side_to_move(pos));
-}
-
 static bool is_3rep(position_t *pos) {
     int pos_repeats = 0;
-    zhash_t hash = position_hash_peek(pos);
+    zhash_t hash = pos_hash_peek(pos);
 
     for (int ply = 2; ply <= pos->flags.halfmoves; ply += 2) {
         int idx = pos->hash_history_count - 1 - ply;
@@ -88,6 +86,10 @@ static bool is_50move(position_t *pos) {
 
 static bool is_stalemate(position_t *pos, int move_count) {
     return move_count == 0 && !is_king_in_check(pos, side_to_move(pos));
+}
+
+static bool is_mate(position_t *pos, int move_count) {
+    return move_count == 0 && is_king_in_check(pos, side_to_move(pos));
 }
 
 static bool is_draw(position_t *pos, int move_count) {
@@ -134,30 +136,8 @@ static void dump_search_tree(position_t *pos, int depth, int ply) {
     putchar('\n');
 }
 
-static bool any_draw_moves(position_t *pos) {
-    move_t moves[MOVES_MAX];
-    int move_count = generate_legal(pos, moves);
-    bool is_draw = false;
-    for (int i = 0; i < move_count && !is_draw; ++i) {
-        flags_t old_flags = pos->flags;
-        make_move(pos, &moves[i]);
-        is_draw = is_50move(pos) || is_3rep(pos);
-        unmake_move(pos, old_flags, &moves[i]);
-    }
-    return is_draw;
-}
-
-// CAN ONLY IN MOVE ORDER
-static inline bool is_same_move(move_t *a, move_t *b) {
-    return match_piece(a->piece, b->piece) &&
-           match_piece(a->capture, b->capture) &&
-           match_square(a->from, b->from) &&
-           match_square(a->to, b->to)     &&
-           a->promote_to == b->promote_to;
-}
-
 static inline int MVV_LVA(int value, piece_t victim, piece_t attacker) {
-  return value + (type(victim) - type(attacker));
+    return value + (make_white(victim) - make_white(attacker));
 }
 
 piece_t get_smallest_attacker() {
@@ -165,20 +145,20 @@ piece_t get_smallest_attacker() {
 }
 
 static bool SEE(move_t *move) {
-    int value = 0;   
-    piece_t piece = get_smallest_attacker();
-    if (!match_piece(piece, PIECE_NONE))
-    {
-        // capture
-        // recursion
-        // uncapture
-    }
+    // int value = 0;   
+    // piece_t piece = get_smallest_attacker();
+    // if (!match_piece(piece, PIECE_NONE))
+    // {
+    //     // capture
+    //     // recursion
+    //     // uncapture
+    // }
     return false;
 }
 
 static bool is_killer(search_t *search, move_t *move, int ply) {
     for (size_t i = 0; i < SEARCH_KILLER_LIMIT; ++i)
-        if (is_same_move(move, &search->killers[ply][i]))
+        if (match_move(move, &search->killers[ply][i]))
             return true;
     return false;
 }
@@ -190,15 +170,15 @@ static void move_order(search_t *search, position_t *pos, move_t moves[], uint32
         move_t *move = &moves[m];
 
         // Hash Move
-        if (is_same_move(move, hash_move)) priority[m] += PRIORITY_TT_BEST;
+        if (match_move(move, hash_move)) priority[m] += PRIORITY_TT_BEST;
         // Captures
         if (is_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
         // History
-        uint64_t history = search->history[is_white_move(pos)][move->from.rank][move->from.file][move->to.rank][move->to.file];
+        uint64_t history = search->history[is_white_move(pos)][move->from][move->to];
         if (!is_capture(move))      priority[m] += history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
         // Promotions
-        if (match_piece(move->promote_to, PIECE_QUEEN))  priority[m] += PRIORITY_PROMOTE_Q;
-        if (match_piece(move->promote_to, PIECE_KNIGHT)) priority[m] += PRIORITY_PROMOTE_N;
+        if (move->promote_to == WHITE_QUEEN || move->promote_to == BLACK_QUEEN)  priority[m] += PRIORITY_PROMOTE_Q;
+        if (move->promote_to == WHITE_KNIGHT || move->promote_to == BLACK_KNIGHT) priority[m] += PRIORITY_PROMOTE_N;
         // SEE
         if (SEE(move))       priority[m] += PRIORITY_SEE;
         // Killer
@@ -224,16 +204,6 @@ static inline void swap_prio(uint32_t *a, uint32_t *b) {
     uint32_t t = *a;
     *a = *b;
     *b = t;
-}
-
-static bool has_non_pawns(position_t *pos, color_t side) {
-    for (int f = 0; f < BOARD_FILES; ++f) {
-    for (int r = 0; r < BOARD_RANKS; ++r) {
-        if (is_empty_rf(pos, r, f)) continue;
-        piece_t piece = get_piece(pos, (square_t){r,f});
-        if (!match_piece(piece, PIECE_PAWN) && !match_piece(piece, PIECE_KING)) return true;
-    }}
-    return false;
 }
 
 static bool can_null_move_prune(position_t *pos, int beta, int ply, int depth, bool in_check) {
@@ -264,19 +234,30 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
         return VALUE_STOP;
     }
 
-    if (ply > SEARCH_QUIESCENCE_DEPTH_MAX) return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+    bool in_check = is_king_in_check(pos, side_to_move(pos));
+    if (ply > SEARCH_QUIESCENCE_DEPTH_MAX && !in_check)
+        return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
 
     // Считаем узлы
     search->nodes++;
 
-    // Отсекаем если уже хорошо (Stand-pat)
-    int max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
-    if (max_score >= beta) return max_score;
-    if (max_score > alpha) alpha = max_score;
-
-    // Генерируем ходы
     move_t moves[MOVES_MAX];
-    int move_count = generate_volatile(pos, moves);
+    int move_count;
+    int max_score = -VALUE_INFINITE; 
+    if (in_check) {
+        // Генерируем все ходы
+        move_count = generate_legal(pos, moves);
+    }
+    else {
+        // Отсекаем если уже хорошо (Stand-pat)
+        max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+        if (max_score >= beta) return max_score;
+        if (max_score > alpha) alpha = max_score;
+        // Генерируем шумные ходы
+        move_count = generate_legal_noisy(pos, moves);
+    }
+
+    if (in_check && move_count == 0) return -(VALUE_MATE - ply);
 
     uint32_t priority[MOVES_MAX];
     move_t move_none = MOVE_NONE;
@@ -333,14 +314,14 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     PSTART(1, "Mate Draw");
     // Ничья
     if (is_50move(pos) || is_3rep(pos)) {
-        PEND(2);
+        PEND(1);
         return -VALUE_DRAW;
     }
     PEND(1);
     PSTART(2, "TT lookup");
 
     // Проверяем транспозиционную таблицу
-    tt_entry_t tt_entry = tt_read(position_hash_peek(pos));
+    tt_entry_t tt_entry = tt_read(pos_hash_peek(pos));
     if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)) {
         PEND(2);
         if (ply == 0) search->best = tt_entry.best_move;
@@ -367,17 +348,14 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         if (engine.stopping) return VALUE_STOP;
         if (value >= beta && abs(value) <= VALUE_MATE - SEARCH_DEPTH_MAX) return value;
     }
+    PEND(3);
 
     // Лист
     if (depth == 0) {
-        // Не заканчиваем поиск на шахе
-        if (in_check) depth = 1;
-        else {
-            PSTART(4, "Quiescence");
-            int q = quiescence(search, pos, ply, alpha, beta);
-            PEND(4);
-            return q;
-        }
+        PSTART(4, "Quiescence");
+        int q = quiescence(search, pos, ply, alpha, beta);
+        PEND(4);
+        return q;
     }
 
     PSTART(5, "Move Generation");
@@ -404,7 +382,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     PSTART(6, "Move ordering");
 
     // Определяем порядок ходов
-    move_t hash_move = position_hash_peek(pos) == tt_entry.hash ? tt_entry.best_move : MOVE_NONE;
+    move_t hash_move = pos_hash_peek(pos) == tt_entry.hash ? tt_entry.best_move : MOVE_NONE;
 
     uint32_t priority[MOVES_MAX];
     move_order(search, pos, moves, priority, move_count, &hash_move, ply);
@@ -470,8 +448,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
                 search->killers[ply][search->killer_count[ply]] = *move; 
                 search->killer_count[ply] = (search->killer_count[ply] + 1) % SEARCH_KILLER_LIMIT;
                 // History
-                search->history[is_white_move(pos)][move->from.rank][move->from.file]
-                                                   [move->to.rank][move->to.file] += depth * depth; 
+                search->history[is_white_move(pos)][move->from][move->to] += depth * depth; 
             }
             break; // Нашли лучше чем позволяют (Beta cutoff)
         }
@@ -487,7 +464,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
 
     // Возвращаем лучший результат
     if (ply == 0 && max_score > og_alpha) search->best = best_move;
-    tt_write(position_hash_peek(pos), max_score, depth, ply, best_move, score_type, pos->flags.halfmoves);
+    tt_write(pos_hash_peek(pos), max_score, depth, ply, best_move, score_type, pos->flags.halfmoves);
 
     PEND(8);
 

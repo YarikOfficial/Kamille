@@ -1,11 +1,13 @@
-#include "position.h"
-#include "string.h"
-#include "stdio.h"
-
 #include "uci.h"
+#include "position.h"
 #include "move_generator.h"
+#include "make_move.h"
 #include "engine.h"
 #include "fen.h"
+
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 bool uci_repl_running = false;
 
@@ -84,7 +86,6 @@ void uci_position() {
 
         // Читаем аргумент moves
         moves = strtok(NULL, UCI_INPUT_DELIM);
-        if (moves == NULL) return;
     }
     else if (strcmp(opt, "fen") == 0) {
         // Читаем FEN
@@ -113,17 +114,23 @@ void uci_position() {
                 fen_parse_error("Invalid move");
                 return;
             }
-            square_t from = {.rank = move_opt[1] - '1', .file = move_opt[0] - 'a'};
-            square_t to = {.rank = move_opt[3] - '1', .file = move_opt[2] - 'a'};
+            square_t from = to_square(move_opt[1] - '1', move_opt[0] - 'a');
+            square_t to = to_square(move_opt[3] - '1', move_opt[2] - 'a');
 
             piece_t piece = get_piece(&pos, from);
             piece_t capture = get_piece(&pos, to);
 
-            piece_t promote_to = strlen(move_opt) == 5 
-                                ? type(char_to_piece(move_opt[4])) * color(piece)
-                                : PIECE_NONE;
+            piece_t promote_to = PIECE_NONE;
+            if (strlen(move_opt) == 5) {
+                promote_to = char_to_piece(move_opt[4]);
+                if (is_white(piece)) promote_to = make_white(promote_to);
+            }
             
-            move_t move = generate_move(&pos, from, to, piece, capture, promote_to);
+            const bool castle = type(piece) == KING && dist_file(from, to) >= 2;
+            move_t move = (move_t){
+                from, to, piece, capture, promote_to, 
+                castle, to == pos.flags.ep_target
+            };
 
             make_move(&pos, &move);
         }

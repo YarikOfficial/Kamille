@@ -1,108 +1,144 @@
 #include <limits.h>
 
 #include "evaluate.h"
+#include "bitboard.h"
+#include "chess_types.h"
 #include "position.h"
 
-int phase_lerp(int phase, int mg, int eg) {
+static inline int phase_lerp(int phase, int mg, int eg) {
     return (eg * (MAX_PHASE - phase) + mg * phase) / MAX_PHASE;
 }
 
 int evaluate(position_t *pos) {
     int phase = 0; // Фаза игры
-    int value_mg[PIECE_COUNT] = {};
-    int value_eg[PIECE_COUNT] = {};
-    // Дополнительные данные для эвристик
-    int pawns[COLOR_COUNT][BOARD_FILES] = {0}; // Для сдвоенных пешек
-    int bishops[COLOR_COUNT] = {0};
-    int rooks[COLOR_COUNT][BOARD_FILES] = {0};
-    for (int rank = 0; rank < BOARD_RANKS; ++rank) {
-    for (int file = 0; file < BOARD_FILES; ++file)
-    {
-        piece_t piece = get_piece(pos, (square_t){rank, file});
-        if (match_piece(piece, PIECE_NONE)) continue;
+    int value_mg[PIECETYPE_NB] = {};
+    int value_eg[PIECETYPE_NB] = {};
+    // Мобильность фигур для эвристики
+    int mobility[COLOR_NB][PIECETYPE_NB] = {};
+    bb_t everybody = occupancy_all(pos);
 
-        switch (type(piece))
-        {
-        case PIECE_PAWN:
-            value_mg[PIECE_PAWN] += color(piece) * (VALUE_PAWN + pawn_mg_pst[pst_rank(rank, color(piece))][file]);
-            value_eg[PIECE_PAWN] += color(piece) * (VALUE_PAWN + pawn_eg_pst[pst_rank(rank, color(piece))][file]);
-            pawns[is_white(piece)][file]++;
-            break;
-        case PIECE_KNIGHT:
-            value_mg[PIECE_KNIGHT] += color(piece) * (VALUE_KNIGHT + knight_mg_pst[pst_rank(rank, color(piece))][file]);
-            value_eg[PIECE_KNIGHT] += color(piece) * (VALUE_KNIGHT + knight_eg_pst[pst_rank(rank, color(piece))][file]);
-            phase += VALUE_KNIGHT;
-            break;
-        case PIECE_BISHOP:
-            value_mg[PIECE_BISHOP] += color(piece) * (VALUE_BISHOP + bishop_mg_pst[pst_rank(rank, color(piece))][file]);
-            value_eg[PIECE_BISHOP] += color(piece) * (VALUE_BISHOP + bishop_eg_pst[pst_rank(rank, color(piece))][file]);
-            phase += VALUE_BISHOP;
-            bishops[is_white(piece)]++;
-            break;
-        case PIECE_ROOK:
-            value_mg[PIECE_ROOK] += color(piece) * (VALUE_ROOK + rook_mg_pst[pst_rank(rank, color(piece))][file]);
-            value_eg[PIECE_ROOK] += color(piece) * (VALUE_ROOK + rook_eg_pst[pst_rank(rank, color(piece))][file]);
-            phase += VALUE_ROOK;
-            rooks[is_white(piece)][file]++;
-            break;
-        case PIECE_QUEEN:
-            value_mg[PIECE_QUEEN] += color(piece) * (VALUE_QUEEN + queen_mg_pst[pst_rank(rank, color(piece))][file]);
-            value_eg[PIECE_QUEEN] += color(piece) * (VALUE_QUEEN + queen_eg_pst[pst_rank(rank, color(piece))][file]);
-            phase += VALUE_QUEEN;
-            break;
-        case PIECE_KING:
-            // Черные и белые вносят вклад
-            value_mg[PIECE_KING] += color(piece) * king_mg_pst[pst_rank(rank, color(piece))][file];
-            value_eg[PIECE_KING] += color(piece) * king_eg_pst[pst_rank(rank, color(piece))][file];
-            break;
-        default:
-            break;
+    for (color_t col = 0; col < COLOR_NB; ++col) {
+        for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+            bb_t bb = get_piece_bb(pos, piecetype, col);
+            while (bb) {
+                square_t sq = bb_pop(&bb);
+                const piece_t piece = to_piece(piecetype, col);
+                // Добавляем значения фигур в будущую оценку
+                value_mg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + mg_pst[piece][sq]);
+                value_eg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + eg_pst[piece][sq]);
+                // Добавляем фигуры кроме пешек в фазу
+                if (piecetype != PAWN) {
+                    phase += piece_values[piecetype];
+
+                    // Мобильность фигур
+                    bb_t moves = bb_attacks(piecetype, sq, everybody);
+                    moves &= ~pos->occupancy[col];
+                    mobility[col][piecetype] += bb_popcount(moves);
+                }
+            }
         }
-    }}
+    }
 
+    // Генерируем оценку
     int eval = 0;
-    // Сглаживаем эндшпиль и миттельшпиль
+    // Ограничиваем фазу (если вдруг станет больше фигур)
     if (phase > MAX_PHASE) phase = MAX_PHASE;
-    eval += phase_lerp(phase, value_mg[PIECE_PAWN],     value_eg[PIECE_PAWN]);
-    eval += phase_lerp(phase, value_mg[PIECE_KNIGHT],   value_eg[PIECE_KNIGHT]);
-    eval += phase_lerp(phase, value_mg[PIECE_BISHOP],   value_eg[PIECE_BISHOP]);
-    eval += phase_lerp(phase, value_mg[PIECE_ROOK],     value_eg[PIECE_ROOK]);
-    eval += phase_lerp(phase, value_mg[PIECE_QUEEN],    value_eg[PIECE_QUEEN]);
-    eval += phase_lerp(phase, value_mg[PIECE_KING],     value_eg[PIECE_KING]);
+    // Сглаживаем эндшпиль и миттельшпиль
+    for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+        eval += phase_lerp(phase, value_mg[piecetype], value_eg[piecetype]);
+    }
 
-    // Дополнительные факторы
-    for (int f = 0; f < BOARD_FILES; ++f) {
+    // ЭВРИСТИКИ
+    // Мобильность
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
+        eval += mobility[WHITE][piecetype] * value_mobility[piecetype];
+    }
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
+        eval -= mobility[BLACK][piecetype] * value_mobility[piecetype];
+    }
+
+    // Считаем фигуры
+    bb_t pawns[COLOR_NB] = {
+        get_piece_bb(pos, PAWN, BLACK),
+        get_piece_bb(pos, PAWN, WHITE)
+    };
+
+    bb_t rooks[COLOR_NB] = {
+        get_piece_bb(pos, ROOK, BLACK),
+        get_piece_bb(pos, ROOK, WHITE)
+    };
+
+    bb_t bishops[COLOR_NB] = {
+        get_piece_bb(pos, BISHOP, BLACK),
+        get_piece_bb(pos, BISHOP, WHITE)
+    };
+
+    for (int f = 0; f < FILES; ++f) {
+        bb_t file = bb_file(f);
+        // Количество фигур на файле
+        int file_npawns[COLOR_NB] = {
+            bb_popcount(pawns[BLACK] & file),
+            bb_popcount(pawns[WHITE] & file)
+        };
+        int file_nrooks[COLOR_NB] = {
+            bb_popcount(rooks[BLACK] & file),
+            bb_popcount(rooks[WHITE] & file)
+        };
         // Сдвоенные пешки
-        if (pawns[1][f] > 1) eval += pawns[1][f] * VALUE_DOUBLE_PAWNS; // белые
-        if (pawns[0][f] > 1) eval -= pawns[0][f] * VALUE_DOUBLE_PAWNS; // черные
-        
-        // Изолированные пешки
-        if (pawns[1][f] > 0 && // белые
-            (f == 0                    || pawns[1][f - 1] == 0) && 
-            (f == BOARD_FILES - 1 || pawns[1][f + 1] == 0))
-            eval += VALUE_ISOLATED_PAWNS;
-        if (pawns[0][f] > 0 && // черные
-            (f == 0                    || pawns[0][f - 1] == 0) && 
-            (f == BOARD_FILES - 1 || pawns[0][f + 1] == 0))
-            eval -= VALUE_ISOLATED_PAWNS;
-
+        if (file_npawns[WHITE] > 1) eval += (file_npawns[WHITE] - 1) * VALUE_DOUBLE_PAWNS;
+        if (file_npawns[BLACK] > 1) eval -= (file_npawns[BLACK] - 1) * VALUE_DOUBLE_PAWNS;
         // Ладья на открытой линии
-        if (pawns[0][f] == 0 && pawns[1][f] == 0)
-        {
-            if (rooks[1][f] > 0) eval += VALUE_ROOK_ON_OPEN;
-            if (rooks[0][f] > 0) eval -= VALUE_ROOK_ON_OPEN;
+        if (file_npawns[WHITE] + file_npawns[BLACK] == 0) {
+            eval += file_nrooks[WHITE] * VALUE_ROOK_ON_OPEN;
+            eval -= file_nrooks[BLACK] * VALUE_ROOK_ON_OPEN;
         }
-
         // Ладья на полуоткрытой линии
-        if (pawns[1][f] == 0 && pawns[0][f] > 0 && rooks[1][f] > 0)
-            eval += VALUE_ROOK_ON_HALF_OPEN;
-        if (pawns[0][f] == 0 && pawns[1][f] > 0 && rooks[0][f] > 0)
-            eval -= VALUE_ROOK_ON_HALF_OPEN;
+        if (file_npawns[BLACK] > 0 && file_npawns[WHITE] == 0)
+            eval += file_nrooks[WHITE] * VALUE_ROOK_ON_HALF_OPEN;
+        if (file_npawns[WHITE] > 0 && file_npawns[BLACK] == 0)
+            eval -= file_nrooks[BLACK] * VALUE_ROOK_ON_HALF_OPEN;
+        // Считаем пешек соседей
+        bb_t east_file = shift_e(file);
+        bb_t west_file = shift_w(file);
+        int neighbours[COLOR_NB] = {
+            bb_popcount(pawns[BLACK] & (east_file | west_file)),
+            bb_popcount(pawns[WHITE] & (east_file | west_file))
+        };
+        // Изолированные пешки
+        if (neighbours[WHITE] == 0) eval += file_npawns[WHITE] * VALUE_ISOLATED_PAWNS;
+        if (neighbours[BLACK] == 0) eval -= file_npawns[BLACK] * VALUE_ISOLATED_PAWNS;
+    }
+    // Проходные пешки
+    bb_t wpawn = pawns[WHITE];
+    while (wpawn) {
+        square_t sq = bb_pop(&wpawn);
+        bb_t file = bb_file(get_file(sq));
+        uint8_t rank = get_rank(sq);
+
+        bb_t mask = ~UINT64_C(0);
+        mask <<= 8 * (rank + 1);
+        mask &= file | shift_e(file) | shift_w(file);
+
+        if ((pawns[BLACK] & mask) == 0) 
+            eval += VALUE_PASS_PAWNS * (rank + 1) / RANKS;
+    }
+    bb_t bpawn = pawns[BLACK];
+    while (bpawn) {
+        square_t sq = bb_pop(&bpawn);
+        bb_t file = bb_file(get_file(sq));
+        uint8_t rank = get_rank(sq);
+
+        bb_t mask = ~UINT64_C(0);
+        mask >>= 8 * (RANKS - rank);
+        mask &= file | shift_e(file) | shift_w(file);
+
+        if ((pawns[WHITE] & mask) == 0) 
+            eval -= VALUE_PASS_PAWNS * (RANKS - rank) / RANKS;
     }
 
     // Пара слонов
-    eval += bishops[1] >= 2 ? VALUE_BISHOP_PAIR : 0;
-    eval -= bishops[0] >= 2 ? VALUE_BISHOP_PAIR : 0;
+    if (bb_popcount(bishops[WHITE]) >= 2) eval += VALUE_BISHOP_PAIR;
+    if (bb_popcount(bishops[BLACK]) >= 2) eval -= VALUE_BISHOP_PAIR;
 
     // Бонус за право хода
     eval += is_white_move(pos) ? VALUE_TEMPO : -VALUE_TEMPO;

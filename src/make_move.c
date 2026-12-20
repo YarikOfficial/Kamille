@@ -1,137 +1,129 @@
 #include <stdlib.h>
 
 #include "make_move.h"
+#include "move_generator.h"
 #include "position.h"
 #include "zobrist.h"
 
-static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece) {
-    set_piece(pos, to, piece);
-    set_piece(pos, from, PIECE_NONE);
-
-    if (match_piece(piece, PIECE_KING))
-        pos->kings[is_white(piece)] = to;
+static void move_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
+    piece_set(pos, piece, to);
+    piece_reset(pos, piece, from);
+    if (capture != PIECE_NONE) piece_reset(pos, capture, to);
 }
 
-static void unmove_piece(position_t *pos, square_t from, square_t to, 
-                         piece_t piece, piece_t capture) {
-    set_piece(pos, to, capture);
-    set_piece(pos, from, piece);
-
-    if (match_piece(piece, PIECE_KING))
-        pos->kings[is_white(piece)] = from;
+static void unmove_piece(position_t *pos, square_t from, square_t to, piece_t piece, piece_t capture) {
+    piece_set(pos, piece, from);
+    piece_reset(pos, piece, to);
+    if (capture != PIECE_NONE) piece_set(pos, capture, to);
 }
 
 static void update_castle_rights(position_t *pos, move_t *move) {
-    // Отменяем право рокировки, если король или ладья
-    if (is_white_move(pos))
-    {
-        if (match_piece(move->piece, PIECE_KING))
-        {
-            pos->flags.can_white_ks_castle = 0;
-            pos->flags.can_white_qs_castle = 0;
-        }
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, WHITE_QS_ROOK))
-            pos->flags.can_white_qs_castle = 0;
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, WHITE_KS_ROOK))
-            pos->flags.can_white_ks_castle = 0;
+    // Отменяем право рокировки, если король сдвинулся
+    if (move->piece == WHITE_KING) {
+        pos->flags.can_white_ks_castle = 0;
+        pos->flags.can_white_qs_castle = 0;
     }
-    else
-    {
-        if (match_piece(move->piece, PIECE_KING))
-        {
-            pos->flags.can_black_ks_castle = 0;
-            pos->flags.can_black_qs_castle = 0;
-        }
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, BLACK_QS_ROOK))
-            pos->flags.can_black_qs_castle = 0;
-        else if (match_piece(move->piece, PIECE_ROOK) && match_square(move->from, BLACK_KS_ROOK))
-            pos->flags.can_black_ks_castle = 0;
+    else if (move->piece == BLACK_KING) {
+        pos->flags.can_black_ks_castle = 0;
+        pos->flags.can_black_qs_castle = 0;
     }
 
+    // Отменяем право рокировки если ладья сдвинулась
+    if (move->from == SQ_A1)
+        pos->flags.can_white_qs_castle = 0;
+    else if (move->from == SQ_H1)
+        pos->flags.can_white_ks_castle = 0;
+    else if (move->from == SQ_A8)
+        pos->flags.can_black_qs_castle = 0;
+    else if (move->from == SQ_H8)
+        pos->flags.can_black_ks_castle = 0;
+
     // Отменяем право рокировки, если ладью съели
-    if (match_piece(move->capture, PIECE_ROOK)) {
-        if (match_square(move->to, WHITE_KS_ROOK))
-            pos->flags.can_white_ks_castle = false;
-        else if (match_square(move->to, WHITE_QS_ROOK))
-            pos->flags.can_white_qs_castle = false;
-        else if (match_square(move->to, BLACK_KS_ROOK))
-            pos->flags.can_black_ks_castle = false;
-        else if (match_square(move->to, BLACK_QS_ROOK))
-            pos->flags.can_black_qs_castle = false;
-    }
+    if (move->to == SQ_H1)
+        pos->flags.can_white_ks_castle = false;
+    else if (move->to == SQ_A1)
+        pos->flags.can_white_qs_castle = false;
+    else if (move->to == SQ_H8)
+        pos->flags.can_black_ks_castle = false;
+    else if (move->to == SQ_A8)
+        pos->flags.can_black_qs_castle = false;
 }
 
 static void castle(position_t *pos, move_t *move) 
 {
     if (!move->castle) return;
-    if (!match_piece(move->piece, PIECE_KING)) return;
+    if (move->piece != WHITE_KING && move->piece != BLACK_KING) return;
 
     // Двигаем ладью
-    if (match_square(move->to, WHITE_KS_KING_CASTLE))
-        move_piece(pos, WHITE_KS_ROOK, WHITE_KS_ROOK_CASTLE, get_piece(pos, WHITE_KS_ROOK));
-    else if (match_square(move->to, WHITE_QS_KING_CASTLE))
-        move_piece(pos, WHITE_QS_ROOK, WHITE_QS_ROOK_CASTLE, get_piece(pos, WHITE_QS_ROOK));
-    else if (match_square(move->to, BLACK_KS_KING_CASTLE))
-        move_piece(pos, BLACK_KS_ROOK, BLACK_KS_ROOK_CASTLE, get_piece(pos, BLACK_KS_ROOK));
-    else if (match_square(move->to, BLACK_QS_KING_CASTLE))
-        move_piece(pos, BLACK_QS_ROOK, BLACK_QS_ROOK_CASTLE, get_piece(pos, BLACK_QS_ROOK));
+    if (move->to == SQ_G1)
+        move_piece(pos, SQ_H1, SQ_F1, WHITE_ROOK, PIECE_NONE);
+    else if (move->to == SQ_C1)
+        move_piece(pos, SQ_A1, SQ_D1, WHITE_ROOK, PIECE_NONE);
+    else if (move->to == SQ_G8)
+        move_piece(pos, SQ_H8, SQ_F8, BLACK_ROOK, PIECE_NONE);
+    else if (move->to == SQ_C8)
+        move_piece(pos, SQ_A8, SQ_D8, BLACK_ROOK, PIECE_NONE);
 }
 
 static void update_en_passant_target(position_t *pos, move_t *move) {
     // Убираем старую цель взятия на проходе
-    pos->flags.ep_target.rank = -1;
-    pos->flags.ep_target.file = -1;
+    pos->flags.ep_target = SQUARE_NONE;
 
     // Создаем цель при двойном ходе
-    if (abs(move->from.rank - move->to.rank) == 2 &&
-        match_piece(move->piece, PIECE_PAWN))
-    {
-        if (is_white_move(pos)) {
-            pos->flags.ep_target.rank = move->to.rank - 1;
-            pos->flags.ep_target.file = move->to.file;
-        }
-        else {
-            pos->flags.ep_target.rank = move->to.rank + 1;
-            pos->flags.ep_target.file = move->to.file;
-        }
+    if (abs(get_rank(move->from) - get_rank(move->to)) == 2 && move->piece == WHITE_PAWN) {
+        pos->flags.ep_target = move->to - 1 * FILES;
+    }
+    else if (abs(get_rank(move->from) - get_rank(move->to)) == 2 && move->piece == BLACK_PAWN) {
+        pos->flags.ep_target = move->to + 1 * FILES;
     }
 }
 
 static void en_passant(position_t *pos, move_t *move) 
 {
     if (!move->en_passant) return;
-    if (!match_piece(move->piece, PIECE_PAWN)) return;
 
     // Удаляем взятую на проходе пешку
-    if (is_white_move(pos)) set_empty(pos, move->to.rank - 1, move->to.file);
-    else                    set_empty(pos, move->to.rank + 1, move->to.file);
+    if (move->piece == WHITE_PAWN) {
+        piece_reset(pos, BLACK_PAWN, move->to + SOUTH);
+    }
+    else if (move->piece == BLACK_PAWN) {
+        piece_reset(pos, WHITE_PAWN, move->to + NORTH);
+    }
 }
 
 static void promote(position_t *pos, move_t *move)
 {
-    if (match_piece(move->promote_to, PIECE_NONE)) return;
-    if (move->to.rank != WHITE_PAWN_PROMOTION_RANK && is_white_move(pos)) return;
-    if (move->to.rank != BLACK_PAWN_PROMOTION_RANK && !is_white_move(pos)) return;
+    if (move->promote_to == PIECE_NONE) return;
 
-    set_piece(pos, move->to, move->promote_to);
+    // заменяем на повышенную фигуру
+    piece_reset(pos, move->piece, move->to);
+    piece_set(pos, move->promote_to, move->to);
 }
 
 static void ply_count(position_t *pos, move_t *move)
 {
     pos->flags.halfmoves++;
     // Пешка
-    if (match_piece(move->piece, PIECE_PAWN)) pos->flags.halfmoves = 0;
+    if (move->piece == WHITE_PAWN || move->piece == BLACK_PAWN) pos->flags.halfmoves = 0;
     // Взятие
-    if (!match_piece(move->capture, PIECE_NONE) || move->en_passant) pos->flags.halfmoves = 0;
+    if (move->capture != PIECE_NONE || move->en_passant) pos->flags.halfmoves = 0;
 }
 
 void make_move(position_t *pos, move_t *move)
 {
+    assert(move->en_passant == ((move->to == pos->flags.ep_target) && (type(move->piece) == PAWN)));
+    assert((get_rank(move->to) == RANK_8 && move->piece == WHITE_PAWN) == (move->promote_to != PIECE_NONE)
+        || (get_rank(move->to) == RANK_1 && move->piece == BLACK_PAWN) == (move->promote_to != PIECE_NONE));
+    assert(type(move->capture) != KING);
+    assert(is_square_valid(move->from));
+    assert(is_square_valid(move->to));
+    assert(get_piece(pos, move->from) == move->piece);
+
     // Хеш
     zobrist_update(pos, move);
 
     // Передвинуть фигуру
-    move_piece(pos, move->from, move->to, move->piece);
+    move_piece(pos, move->from, move->to, move->piece, move->capture);
 
     // Рокировка
     castle(pos, move);
@@ -148,26 +140,22 @@ void make_move(position_t *pos, move_t *move)
     ply_count(pos, move);
     
     // Чередование игрока
-    pos->flags.side_to_move = -pos->flags.side_to_move;
+    pos->flags.side_to_move = opposite(pos->flags.side_to_move);
 }
 
 static void uncastle(position_t *pos, move_t *move) {
     if (move->castle) {
-        if (match_square(move->to, WHITE_KS_KING_CASTLE)) {
-            unmove_piece(pos, WHITE_KS_ROOK, WHITE_KS_ROOK_CASTLE, 
-                         get_piece(pos, WHITE_KS_ROOK_CASTLE), PIECE_NONE);
+        if (move->to == SQ_G1) { 
+            unmove_piece(pos, SQ_H1, SQ_F1, WHITE_ROOK, PIECE_NONE);
         }
-        if (match_square(move->to, WHITE_QS_KING_CASTLE)) {
-            unmove_piece(pos, WHITE_QS_ROOK, WHITE_QS_ROOK_CASTLE, 
-                         get_piece(pos, WHITE_QS_ROOK_CASTLE), PIECE_NONE);
+        if (move->to == SQ_C1) {
+            unmove_piece(pos, SQ_A1, SQ_D1, WHITE_ROOK, PIECE_NONE);
         }
-        if (match_square(move->to, BLACK_KS_KING_CASTLE)) {
-            unmove_piece(pos, BLACK_KS_ROOK, BLACK_KS_ROOK_CASTLE, 
-                         get_piece(pos, BLACK_KS_ROOK_CASTLE), PIECE_NONE);
+        if (move->to == SQ_G8) {
+            unmove_piece(pos, SQ_H8, SQ_F8, BLACK_ROOK, PIECE_NONE);
         }
-        if (match_square(move->to, BLACK_QS_KING_CASTLE)) {
-            unmove_piece(pos, BLACK_QS_ROOK, BLACK_QS_ROOK_CASTLE, 
-                         get_piece(pos, BLACK_QS_ROOK_CASTLE), PIECE_NONE);
+        if (move->to == SQ_C8) {
+            unmove_piece(pos, SQ_A8, SQ_D8, BLACK_ROOK, PIECE_NONE);
         }
     }
 }
@@ -176,12 +164,16 @@ static void unen_passant(position_t *pos, move_t *move)
 {
     if (!move->en_passant) return;
 
-    square_t target = {
-        .rank = move->to.rank - 1 * color(move->piece),
-        .file = move->to.file
-    };
+    int dir = is_white(move->piece) ? SOUTH : NORTH;
+    square_t target = move->to + dir;
 
-    set_piece(pos, target, PIECE_PAWN * opposite(color(move->piece)));
+    piece_set(pos, is_white(move->piece) ? BLACK_PAWN : WHITE_PAWN, target);
+}
+
+static void unpromote(position_t *pos, move_t *move) {
+    if (move->promote_to == PIECE_NONE) return;
+
+    piece_reset(pos, move->promote_to, move->to);
 }
 
 void unmake_move(position_t *pos, flags_t old_flags, move_t *move) 
@@ -189,6 +181,7 @@ void unmake_move(position_t *pos, flags_t old_flags, move_t *move)
     unmove_piece(pos, move->from, move->to, move->piece, move->capture);
     uncastle(pos, move);
     unen_passant(pos, move);
+    unpromote(pos, move);
     pos->flags = old_flags;
     position_hash_pop(pos);
 }
@@ -197,12 +190,11 @@ void make_null_move(position_t *pos) {
     // Хеш
     zobrist_null_update(pos);
     // Убираем старую цель взятия на проходе
-    pos->flags.ep_target.rank = -1;
-    pos->flags.ep_target.file = -1;
+    pos->flags.ep_target = SQUARE_NONE;
     // Обновить счетчик полуходов
     pos->flags.halfmoves++;
     // Чередование игрока
-    pos->flags.side_to_move = -pos->flags.side_to_move;
+    pos->flags.side_to_move = opposite(pos->flags.side_to_move);
 }
 
 void unmake_null_move(position_t *pos, flags_t old_flags) {

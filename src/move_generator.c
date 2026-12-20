@@ -1,496 +1,175 @@
-#include <stdio.h>
-#include <ctype.h>
-
 #include "move_generator.h"
+#include "chess_types.h"
 #include "make_move.h"
 #include "position.h"
 #include "profile.h"
+#include "engine.h"
+#include "bitboard.h"
 
-static int get_pawn_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
-{
-    int counter = 0;
-    int dir = is_white(piece) ? 1 : -1;
-    int start_rank = is_white(piece) ? WHITE_PAWN_START_RANK : BLACK_PAWN_START_RANK;
+#include <stdint.h>
+#include <stdio.h>
 
-    // Обычный
-    square_t move = { square.rank + dir, square.file };
-    if (is_square_on_board(move) && is_empty(pos, move))
-    {
-        return_targets[counter++] = move;
+extern engine_t engine;
 
-        // Двойной (только если одинарный свободен)
-        if (square.rank == start_rank)
-        {
-            square_t double_move = { square.rank + 2 * dir, square.file };
-            if (is_square_on_board(double_move) && is_empty(pos, double_move))
-                return_targets[counter++] = double_move;
-        }
-    }
-
-    // Взятие слева и справа
-    for (int df = -1; df <= 1; df += 2)
-    {
-        square_t cap = { square.rank + dir, square.file + df };
-        if (is_square_on_board(cap) && (!is_empty(pos, cap) || match_square(cap, pos->flags.ep_target)))
-        {
-            return_targets[counter++] = cap;
-        }
-    }
-
-    return counter;
-}
-
-static int get_knight_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
-{
-    (void)pos; (void)piece;
-
-    int counter = 0;
-    if (square.rank > 0 && square.file > 1) {
-        return_targets[counter] = (square_t){
-            .rank = square.rank - 1,
-            .file = square.file - 2
-        };
-        counter++;
-    }
-    if (square.rank > 0 && square.file < BOARD_FILES - 2) {
-        return_targets[counter] = (square_t){
-            .rank = square.rank - 1,
-            .file = square.file + 2
-        };
-        counter++;
-    }
-    if (square.rank > 1 && square.file > 0){
-        return_targets[counter] = (square_t){
-            .rank = square.rank - 2,
-            .file = square.file - 1
-        };
-        counter++;
-    }
-    if (square.rank > 1 && square.file < BOARD_FILES - 1) {
-        return_targets[counter] = (square_t){
-            .rank = square.rank - 2,
-            .file = square.file + 1
-        };
-        counter++;
-    }
-    if (square.rank < BOARD_RANKS - 1 && square.file > 1) {
-        return_targets[counter] = (square_t){
-            .rank = square.rank + 1,
-            .file = square.file - 2
-            };
-        counter++;
-    }
-    if (square.rank < BOARD_RANKS - 1 && square.file < BOARD_FILES - 2) {
-        return_targets[counter] = (square_t){
-            .rank = square.rank + 1,
-            .file = square.file + 2
-            };
-        counter++;
-    }
-    if (square.rank < BOARD_RANKS - 2 && square.file > 0) {
-        return_targets[counter] = (square_t){
-            .rank = square.rank + 2,
-            .file = square.file - 1
-            };
-        counter++;
-    }
-    if (square.rank < BOARD_RANKS - 2 && square.file < BOARD_FILES - 1) {
-        return_targets[counter] = (square_t){
-            .rank = square.rank + 2,
-            .file = square.file + 1
-            };
-        counter++;
-    }
-    return counter;
-}
-
-static int get_bishop_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
-{
-    (void)piece;
-        
-    int counter = 0;
-    int rank = square.rank;
-    int file = square.file;
-
-    for (int i = 1; rank - i >= 0 && file - i >= 0; ++i)
-    {
-        return_targets[counter++] = (square_t){ rank - i, file - i };
-        if (color(get_piece(pos, (square_t){rank - i, file - i})) != COLOR_NONE) break;
-    }
-
-    for (int i = 1; rank - i >= 0 && file + i < BOARD_FILES; ++i)
-    {
-        return_targets[counter++] = (square_t){ rank - i, file + i };
-        if (color(get_piece(pos, (square_t){rank - i, file + i})) != COLOR_NONE) break;
-    }
-
-    for (int i = 1; rank + i < BOARD_FILES && file - i >= 0; ++i)
-    {
-        return_targets[counter++] = (square_t){ rank + i, file - i };
-        if (color(get_piece(pos, (square_t){rank + i, file - i})) != COLOR_NONE) break;
-    }
-
-    for (int i = 1; rank + i < BOARD_FILES && file + i < BOARD_FILES; ++i)
-    {
-        return_targets[counter++] = (square_t){ rank + i, file + i };
-        if (color(get_piece(pos, (square_t){rank + i, file + i})) != COLOR_NONE) break;
-    }
-
-    return counter;
-}
-
-static int get_rook_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
-{
-    (void)piece;
-
-    int counter = 0;
-
-    int rank = square.rank - 1;
-    int file = square.file;
-    while (rank >= 0)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank--, file)) break;
-    }
-    rank = square.rank + 1;
-    file = square.file;
-    while (rank < BOARD_RANKS)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank++, file)) break;
-    }
-    rank = square.rank;
-    file = square.file - 1;
-    while (file >= 0)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank, file--)) break;
-    }
-    rank = square.rank;
-    file = square.file + 1;
-    while (file < BOARD_FILES)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank, file++)) break;
-    }
-    
-    return counter;
-}
-
-
-static int get_queen_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
-{
-    (void)piece;
-
-    int counter = 0;
-    int rank = square.rank - 1;
-    int file = square.file - 1;
-
-    while (rank >= 0 && file >= 0)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank--, file--)) break;
-    }
-    rank = square.rank - 1;
-    file = square.file + 1;
-    while (rank >= 0 && file < BOARD_FILES)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank--, file++)) break;
-    }
-    rank = square.rank + 1;
-    file = square.file - 1;
-    while (rank < BOARD_RANKS && file >= 0)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank++, file--)) break;
-    }
-    rank = square.rank + 1;
-    file = square.file + 1;
-    while (rank < BOARD_RANKS && file < BOARD_FILES)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank++, file++)) break;
-    }
-    rank = square.rank - 1;
-    file = square.file;
-    while (rank >= 0)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank--, file)) break;
-    }
-    rank = square.rank + 1;
-    file = square.file;
-    while (rank < BOARD_RANKS)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank++, file)) break;
-    }
-    rank = square.rank;
-    file = square.file - 1;
-    while (file >= 0)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank, file--)) break;
-    }
-    rank = square.rank;
-    file = square.file + 1;
-    while (file < BOARD_FILES)
-    {
-        return_targets[counter++] = (square_t){ rank, file };
-        if (!is_empty_rf(pos, rank, file++)) break;
-    }
-    return counter;
-}
-
-static int get_king_moves(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
-{
-    int counter = 0;
-    if (square.rank > 0) {
-        if (square.file > 0)
-        {
-            return_targets[counter] = (square_t){
-                .rank = square.rank - 1,
-                .file = square.file - 1
-            };
-            counter++;
-        }
-        if (square.file < BOARD_FILES - 1)
-        {
-            return_targets[counter] = (square_t){
-                .rank = square.rank - 1,
-                .file = square.file + 1
-                };
-            counter++;
-        }
-        return_targets[counter] = (square_t){
-            .rank = square.rank - 1,
-            .file = square.file
-        };
-        counter++;
-    }
-    if (square.rank < BOARD_RANKS - 1) {
-        if (square.file > 0)
-        {
-            return_targets[counter] = (square_t){
-                .rank = square.rank + 1,
-                .file = square.file - 1
-                };
-            counter++;
-        }
-        if (square.file < BOARD_FILES - 1)
-        {
-            return_targets[counter] = (square_t){
-                .rank = square.rank + 1,
-                .file = square.file + 1
-            };
-            counter++;
-        }
-        return_targets[counter] = (square_t){
-            .rank = square.rank + 1,
-            .file = square.file
-        };
-        counter++;
-    }
-    if (square.file > 0)
-        {
-            return_targets[counter] = (square_t){
-                .rank = square.rank,
-                .file = square.file - 1
-        };
-            counter++;
-        }
-    if (square.file < BOARD_FILES - 1)
-    {
-        return_targets[counter] = (square_t){
-            .rank = square.rank,
-            .file = square.file + 1
-        };
-        counter++;
-    }  
-    if (((is_white(piece) && pos->flags.can_white_ks_castle) || 
-        (!is_white(piece) && pos->flags.can_black_ks_castle)) && 
-        is_empty_rf(pos, square.rank, square.file + 1) &&
-        is_empty_rf(pos, square.rank, square.file + 2) &&
-        square.file < BOARD_FILES - 3 )
-    {
-        return_targets[counter] = (square_t){
-            .rank = square.rank,
-            .file = square.file + 2
-        };
-        counter++;
-    }
-    if (((is_white(piece) && pos->flags.can_white_qs_castle) || 
-        (!is_white(piece) && pos->flags.can_black_qs_castle)) &&
-        is_empty_rf(pos, square.rank, square.file - 1) &&
-        is_empty_rf(pos, square.rank, square.file - 2) &&
-        is_empty_rf(pos, square.rank, square.file - 3) &&
-        square.file >= 3)
-    {
-        return_targets[counter] = (square_t){
-            .rank = square.rank,
-            .file = square.file - 2
-        };
-        counter++;
-    }
-    return counter;
-}
-
-int get_targets(position_t* pos, square_t square, piece_t piece, square_t* return_targets)
-{
-    switch (type(piece))
-    {
-        case PIECE_PAWN:
-            return get_pawn_moves(pos, square, piece, return_targets);
-        case PIECE_KNIGHT:
-            return get_knight_moves(pos, square, piece, return_targets);
-        case PIECE_BISHOP:
-            return get_bishop_moves(pos, square, piece, return_targets);
-        case PIECE_ROOK:
-            return get_rook_moves(pos, square, piece, return_targets);
-        case PIECE_QUEEN:
-            return get_queen_moves(pos, square, piece, return_targets);
-        case PIECE_KING:
-            return get_king_moves(pos, square, piece, return_targets);
-        default:
-            return 0;
-    }
-}
-
-move_t generate_move(position_t *pos, square_t from, square_t to, 
-                     piece_t piece, piece_t capture, piece_t promote_to)
-{
-    // Это взятие на проходе?
-    bool en_passant = false;
-    if (to.file == pos->flags.ep_target.file &&
-        to.rank == pos->flags.ep_target.rank &&
-        type(piece) == PIECE_PAWN)
-    {
-        en_passant = true;
-    }
-
-    // Это рокировка?
-    bool castle = false;
-    if (type(piece) == PIECE_KING &&
-        is_white(piece) && 
-        match_square(to, WHITE_KS_KING_CASTLE) && 
-        pos->flags.can_white_ks_castle) 
-    {
-        castle = true;
-    }
-    else if (type(piece) == PIECE_KING &&
-            is_white(piece) && 
-            match_square(to, WHITE_QS_KING_CASTLE) && 
-            pos->flags.can_white_qs_castle) 
-    {
-        castle = true;
-    }
-    else if (type(piece) == PIECE_KING &&
-            !is_white(piece) && 
-            match_square(to, BLACK_KS_KING_CASTLE) && 
-            pos->flags.can_black_ks_castle) 
-    {
-        castle = true;
-    }
-    else if (type(piece) == PIECE_KING &&
-            !is_white(piece) && 
-            match_square(to, BLACK_QS_KING_CASTLE) && 
-            pos->flags.can_black_qs_castle) 
-    {
-        castle = true;
-    }
-    
-    move_t move = {
-        .from = from,
-        .to = to,
-        .piece = piece,
-        .capture = capture,
-        .promote_to = promote_to,
-        .castle = castle,
-        .en_passant = en_passant
-    };
-
-    return move;
-}
-
-static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) 
-{
+static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) {
     if (!move->castle) return false;
 
-    // Замок под атакой? (Рокировка вправо)
-    for (int i = move->from.file; i <= move->to.file; ++i) {
-        square_t to_right = { move->from.rank, i };
-        if (is_square_attacked(pos, to_right, opposite(side))) return true;
-    }
+    // Замок под атакой?
+    bool attacked = false;
+    if (move->to == SQ_G1) attacked = is_square_attacked(pos, SQ_E1, opposite(side))
+                                   || is_square_attacked(pos, SQ_F1, opposite(side))
+                                   || is_square_attacked(pos, SQ_G1, opposite(side));
+    if (move->to == SQ_C1) attacked = is_square_attacked(pos, SQ_E1, opposite(side))
+                                   || is_square_attacked(pos, SQ_D1, opposite(side))
+                                   || is_square_attacked(pos, SQ_C1, opposite(side));
+    if (move->to == SQ_G8) attacked = is_square_attacked(pos, SQ_E8, opposite(side))
+                                   || is_square_attacked(pos, SQ_F8, opposite(side))
+                                   || is_square_attacked(pos, SQ_G8, opposite(side));
+    if (move->to == SQ_C8) attacked = is_square_attacked(pos, SQ_E8, opposite(side))
+                                   || is_square_attacked(pos, SQ_D8, opposite(side))
+                                   || is_square_attacked(pos, SQ_C8, opposite(side));
 
-    // Замок под атакой? (Рокировка влево)
-    for (int i = move->from.file; i >= move->to.file; --i) {
-        square_t to_left = { move->from.rank, i };
-        if (is_square_attacked(pos, to_left, opposite(side))) return true;
-    }
-
-    return false;
+    return attacked;
 }
 
-static bool is_move_legal(position_t *pos, move_t *move)
-{
+static bool is_move_legal(position_t *pos, move_t *move) {
     color_t side = side_to_move(pos);
     flags_t old_flags = pos->flags;
 
+    if (is_castle_attacked(pos, side, move)) return false;
+
     make_move(pos, move);
-    bool legal = !is_king_in_check(pos, side) && !is_castle_attacked(pos, side, move);
+    PSTART(14, "King 'Check' Check");
+    bool legal = !is_king_in_check(pos, side);
+    PEND(14);
     unmake_move(pos, old_flags, move);
 
     return legal;
 }
 
-int generate_all(position_t *pos, move_t *moves)
+static int generate_promotes(move_t *moves, color_t us, 
+    square_t from, square_t to, piece_t piece, piece_t capture) 
 {
-    int move_count = 0;
-    // Перебираем все фигуры
-    for (int rank = 0; rank < BOARD_RANKS; ++rank) {
-    for (int file = 0; file < BOARD_FILES; ++file)
-    {
-        square_t square = {.rank = rank, .file = file};
-        piece_t piece = get_piece(pos, square);
+    size_t count = 0;
+    for (piecetype_t piecetype = KNIGHT; piecetype <= QUEEN; ++piecetype) {
+        move_t move = {
+            .from=from, .to=to,
+            .piece=piece, .capture=capture,
+            .promote_to=to_piece(piecetype, us), .castle=false, .en_passant=false
+        };
+        moves[count++] = move;
+    }
 
-        // Пропускаем пустые клетки
-        if (match_piece(piece, PIECE_NONE)) continue;
-        // Оставляем только фигуры подходящего цвета
-        if (is_white_move(pos) && (!is_white(piece))) continue;
-        if (!is_white_move(pos) && (is_white(piece))) continue;
+    return count;
+}
 
-        // Получаем возможные ходы
-        square_t targets[SQUARE_COUNT];
-        int target_count = get_targets(pos, square, piece, targets);
+static int generate_pawn_moves(position_t *pos, move_t *moves, color_t us) {
+    const piece_t piece = to_piece(PAWN, us);
+    bb_t bb = get_piece_bb(pos, PAWN, us);
 
-        // Фильтруем ходы
-        for (int i = 0; i < target_count; ++i) {
-            // Отменяем взятие своих фигур
-            piece_t capture = get_piece(pos, targets[i]);
-            if (color(piece) == color(capture)) continue;
+    const bb_t friends = pos->occupancy[color(piece)];
+    const bb_t enemies = pos->occupancy[opposite(color(piece))];
+    const bb_t everyone = friends | enemies;
 
-            if ((is_white_move(pos) && targets[i].rank == WHITE_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN) ||
-                (!is_white_move(pos) && targets[i].rank == BLACK_PAWN_PROMOTION_RANK && type(piece) == PIECE_PAWN)) 
-            {
-                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_QUEEN * color(piece));
-                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_ROOK * color(piece));
-                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_BISHOP * color(piece));
-                moves[move_count++] = generate_move(pos, square, targets[i], piece, capture, PIECE_KNIGHT * color(piece));
+    const direction_t dir      = us == WHITE ? NORTH  : SOUTH;
+    const uint8_t start_rank   = us == WHITE ? RANK_2 : RANK_7;
+    const uint8_t promote_rank = us == WHITE ? RANK_8 : RANK_1;
+
+    size_t count = 0;
+    while (bb) {
+        square_t from = bb_pop(&bb);
+        // Взятия
+        bb_t captures = enemies;
+        if (is_square_valid(pos->flags.ep_target)) 
+            captures |= bb_square(pos->flags.ep_target);
+        bb_t moves_valid = bb_attacks_pawn(from, color(piece)) & captures;
+        // Обычный ход
+        bb_t move_one = bb_square(from + dir) & ~everyone;
+        moves_valid |= move_one;
+        // Двойной ход
+        if ((get_rank(from) == start_rank) && move_one) {
+            bb_t move_double = bb_square(from + 2 * dir) & ~everyone;
+            moves_valid |= move_double;
+        }
+
+        // Генерируем ходы
+        while (moves_valid) {
+            square_t to = bb_pop(&moves_valid);
+            if (get_rank(to) == promote_rank) {
+                count += generate_promotes(moves + count, us, from, to, piece, get_piece(pos, to));
             }
             else {
-                move_t move = generate_move(pos, 
-                    square, 
-                    targets[i], 
-                    piece, 
-                    capture,
-                    PIECE_NONE
-                );
-                moves[move_count++] = move;
+                bool is_ep = to == pos->flags.ep_target;
+                move_t move = {
+                    .from=from, .to=to,
+                    .piece=piece, get_piece(pos, to),
+                    .promote_to=PIECE_NONE, .castle=false, .en_passant=is_ep
+                };
+                moves[count++] = move;
             }
         }
-    }}
-    
+    }
+
+    return count;
+}
+
+static int generate_piece_moves(position_t *pos, move_t *moves, piecetype_t piecetype, color_t us) {
+    assert(piecetype != PAWN);
+
+    bb_t bb = get_piece_bb(pos, piecetype, us);
+    const bb_t friends = pos->occupancy[us];
+    const bb_t enemies = pos->occupancy[opposite(us)];
+    const bb_t everyone = friends | enemies;
+
+    size_t count = 0;
+    while (bb) {
+        const square_t from = bb_pop(&bb);
+        bb_t moves_all = bb_attacks(piecetype, from, everyone);
+        // Запрещаем взятия друзей
+        bb_t moves_valid = moves_all & ~friends;
+        
+        // Рокировка
+        if (piecetype == KING) {
+            if (us == BLACK) {
+                if (pos->flags.can_black_ks_castle && (everyone & BB_PATH_BLACK_OO) == 0)
+                    moves_valid |= bb_square(SQ_G8);
+                if (pos->flags.can_black_qs_castle && (everyone & BB_PATH_BLACK_OOO) == 0)
+                    moves_valid |= bb_square(SQ_C8);
+            } else {
+                if (pos->flags.can_white_ks_castle && (everyone & BB_PATH_WHITE_OO) == 0)
+                    moves_valid |= bb_square(SQ_G1);
+                if (pos->flags.can_white_qs_castle && (everyone & BB_PATH_WHITE_OOO) == 0)
+                    moves_valid |= bb_square(SQ_C1);
+            }
+        }
+
+        // Генерируем ходы
+        while (moves_valid) {
+            const square_t to = bb_pop(&moves_valid);
+
+            const bool castle = piecetype == KING && dist_file(from, to) >= 2;
+            move_t move = {
+                .from=from, .to=to,
+                .piece=to_piece(piecetype, us), get_piece(pos, to),
+                .promote_to=PIECE_NONE, .castle=castle, .en_passant=false
+            };
+            moves[count++] = move;
+        }
+    }
+
+    return count;
+}
+
+int generate_all(position_t *pos, move_t *moves) {
+    int move_count = 0;
+
+    color_t us = side_to_move(pos);
+    move_count += generate_pawn_moves(pos, moves, us);
+
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
+        move_count += generate_piece_moves(pos, moves + move_count, piecetype, us);
+    }
+
     return move_count;
 }
 
@@ -512,48 +191,109 @@ int generate_legal(position_t *pos, move_t *moves) {
     return move_count;
 }
 
-int generate_volatile(position_t *pos, move_t *moves) {
+static int generate_noisy_pawn_moves(position_t *pos, move_t *moves, color_t us) {
+    const piece_t piece = to_piece(PAWN, us);
+    bb_t bb = get_piece_bb(pos, PAWN, us);
+
+    const bb_t friends = pos->occupancy[color(piece)];
+    const bb_t enemies = pos->occupancy[opposite(color(piece))];
+    const bb_t everyone = friends | enemies;
+
+    const direction_t dir      = us == WHITE ? NORTH  : SOUTH;
+    const uint8_t promote_rank = us == WHITE ? RANK_8 : RANK_1;
+
+    size_t count = 0;
+    while (bb) {
+        square_t from = bb_pop(&bb);
+        // Взятия
+        bb_t captures = enemies;
+        if (is_square_valid(pos->flags.ep_target)) 
+            captures |= bb_square(pos->flags.ep_target);
+        bb_t moves_valid = bb_attacks_pawn(from, color(piece)) & captures;
+        // Ходы до повышения
+        bb_t move_one = bb_square(from + dir) & ~everyone;
+        moves_valid |= move_one & bb_rank(promote_rank);
+
+        // Генерируем ходы
+        while (moves_valid) {
+            square_t to = bb_pop(&moves_valid);
+            if (get_rank(to) == promote_rank) {
+                count += generate_promotes(moves + count, us, from, to, piece, get_piece(pos, to));
+            }
+            else {
+                bool is_ep = to == pos->flags.ep_target;
+                move_t move = {
+                    .from=from, .to=to,
+                    .piece=piece, get_piece(pos, to),
+                    .promote_to=PIECE_NONE, .castle=false, .en_passant=is_ep
+                };
+                moves[count++] = move;
+            }
+        }
+    }
+
+    return count;
+}
+
+// NOISY
+static int generate_noisy_piece_moves(position_t *pos, move_t *moves, piecetype_t piecetype, color_t us) {
+    assert(piecetype != PAWN);
+
+    bb_t bb = get_piece_bb(pos, piecetype, us);
+    const bb_t friends = pos->occupancy[us];
+    const bb_t enemies = pos->occupancy[opposite(us)];
+    const bb_t everyone = friends | enemies;
+
+    size_t count = 0;
+    while (bb) {
+        const square_t from = bb_pop(&bb);
+        bb_t moves_all = bb_attacks(piecetype, from, everyone);
+        // Разрешаем только взятия
+        bb_t moves_valid = moves_all & enemies;
+
+        // Генерируем ходы
+        while (moves_valid) {
+            const square_t to = bb_pop(&moves_valid);
+
+            move_t move = {
+                .from=from, .to=to,
+                .piece=to_piece(piecetype, us), get_piece(pos, to),
+                .promote_to=PIECE_NONE, .castle=false, .en_passant=false
+            };
+            moves[count++] = move;
+        }
+    }
+
+    return count;
+}
+
+int generate_all_noisy(position_t *pos, move_t *moves) {
+    int move_count = 0;
+
+    color_t us = side_to_move(pos);
+    move_count += generate_noisy_pawn_moves(pos, moves, us);
+
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
+        move_count += generate_noisy_piece_moves(pos, moves + move_count, piecetype, us);
+    }
+
+    return move_count;
+}
+
+int generate_legal_noisy(position_t *pos, move_t *moves) {
     move_t all[MOVES_MAX];
-    int n = generate_all(pos, all);
+    int n = generate_all_noisy(pos, all);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)
     {
         move_t *move = &all[i];
 
-        bool noisy = !match_piece(move->capture, PIECE_NONE)
-                  || move->en_passant
-                  || !match_piece(move->promote_to, PIECE_NONE);
-
-        // Если тихий ход
-        if (!noisy) {
-            continue;
-        }
-
+        PSTART(12, "LEG - Legal Check");
         if (is_move_legal(pos, move))
             moves[move_count++] = *move;
+        PEND(12);
     }
 
     return move_count;
-}
-
-void print_square(square_t square) {
-    printf("%c%d", square.file + 'a', square.rank + 1);
-}
-
-void print_move(move_t *move, const char* msg) {
-    printf("%s", msg);
-    print_square(move->from);
-    print_square(move->to);
-    if (type(move->promote_to) != PIECE_NONE) 
-        printf("%c", tolower(piece_to_char(move->promote_to)));
-}
-
-void print_move_verbose(position_t *pos, move_t *move, const char* msg) {
-    println_move(move, msg);
-
-    flags_t old_flags = pos->flags;
-    make_move(pos, move);
-    print_position(pos);
-    unmake_move(pos, old_flags, move);
 }

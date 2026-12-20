@@ -3,9 +3,12 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <threads.h>
+#include <stdlib.h>
 
 #include "engine.h"
 
+#include "bitboard.h"
+#include "chess_types.h"
 #include "move_generator.h"
 #include "make_move.h"
 #include "evaluate.h"
@@ -44,23 +47,23 @@ static void calc_time_budget(search_t *search)
     search->time_budget = time_budget;
 }
 
-static void dump_tt_pv(search_t *search) {
-    int depth = search->cur_depth;
-    position_t t_pos = engine.pos;
-    position_hash_push(&t_pos, zobrist_compute(&t_pos));
-    for (int i = 0; i < search->pv_len[0]; ++i) {
-        make_move(&t_pos, &search->pv[0][i]);
-        depth--;
-    }
-    tt_entry_t t_entry = tt_read(position_hash_peek(&t_pos));
-    while (is_entry_valid(&t_entry, &t_pos, depth, -INFINITY, INFINITY)) {
-        if (depth <= 0) break;
-        make_move(&t_pos, &t_entry.best_move);
-        print_move(&t_entry.best_move, " ");
-        t_entry = tt_read(position_hash_peek(&t_pos));
-        depth--;
-    }
-}
+// static void dump_tt_pv(search_t *search) {
+//     int depth = search->cur_depth;
+//     position_t t_pos = engine.pos;
+//     position_hash_push(&t_pos, zobrist_compute(&t_pos));
+//     for (int i = 0; i < search->pv_len[0]; ++i) {
+//         make_move(&t_pos, &search->pv[0][i]);
+//         depth--;
+//     }
+//     tt_entry_t t_entry = tt_read(position_hash_peek(&t_pos));
+//     while (is_entry_valid(&t_entry, &t_pos, depth, -INFINITY, INFINITY)) {
+//         if (depth <= 0) break;
+//         make_move(&t_pos, &t_entry.best_move);
+//         print_move(&t_entry.best_move, " ");
+//         t_entry = tt_read(position_hash_peek(&t_pos));
+//         depth--;
+//     }
+// }
 
 static void print_score(int score) {
     if (score >= VALUE_MATE - SEARCH_DEPTH_MAX) {
@@ -103,12 +106,18 @@ void engine_search() {
     // Итеративное углубление
     move_t best = MOVE_NONE;
     for (search.cur_depth = 1; search.cur_depth <= engine.depth; ++search.cur_depth) {
+        search.best = MOVE_NONE;
         search.nodes = 0;
 
         // Ищем лучший ход
         int score = negamax(&search, &engine.pos, alpha, beta, search.cur_depth, 0);
-        // Обновляем лучший ход
-        if (score > alpha && score < beta) best = search.best;
+        // Если внутри Aspiration Window
+        if (score > alpha && score < beta) {
+            // Не нашли ходов
+            if (match_move(&search.best, &MOVE_NONE)) { engine_error("Couldn't find any moves"); return; }
+            // Обновляем лучший ход
+            best = search.best;
+        }
         // Выходим по времени
         if (engine.stopping) break;
 
@@ -143,11 +152,6 @@ void engine_search() {
             break;
     }
 
-    if (match_square(best.to, SQUARE_NONE)) {
-        engine_error("Couldn't find any moves");      
-        return;
-    }
-
     println_move(&best, "bestmove ");
 }
 
@@ -172,15 +176,19 @@ int engine_routine(void *arg) {
 
 static void engine_init_lookup()
 {
+    // Формулы Late Move Reductions
     engine.lmrTable[0][0] = 0;
     engine.lmrTable[0][1] = 0;
     engine.lmrTable[1][0] = 0;
-    for (int d = 1; d <= engine.depth; ++d)
+    for (int d = 1; d <= engine.depth; ++d) {
     for (int m = 1; m < MOVES_MAX; ++m) {
-    {
         // Чем дальше в очереди и раньше в поиске ход, тем больше урезаем
         engine.lmrTable[d][m] = (double)0.99 + log(d) * log(m) / 3.14;
     }}
+
+    // Битборды атак на пустой доске
+    bb_on_empty_attacks_init();
+    magic_init();
 }
 
 void engine_start() {
