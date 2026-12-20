@@ -254,7 +254,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
         if (max_score >= beta) return max_score;
         if (max_score > alpha) alpha = max_score;
         // Генерируем шумные ходы
-        move_count = generate_noisy(pos, moves);
+        move_count = generate_legal_noisy(pos, moves);
     }
 
     if (in_check && move_count == 0) return -(VALUE_MATE - ply);

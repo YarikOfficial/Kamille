@@ -191,24 +191,108 @@ int generate_legal(position_t *pos, move_t *moves) {
     return move_count;
 }
 
-int generate_noisy(position_t *pos, move_t *moves) {
+static int generate_noisy_pawn_moves(position_t *pos, move_t *moves, color_t us) {
+    const piece_t piece = to_piece(PAWN, us);
+    bb_t bb = get_piece_bb(pos, PAWN, us);
+
+    const bb_t friends = pos->occupancy[color(piece)];
+    const bb_t enemies = pos->occupancy[opposite(color(piece))];
+    const bb_t everyone = friends | enemies;
+
+    const direction_t dir      = us == WHITE ? NORTH  : SOUTH;
+    const uint8_t promote_rank = us == WHITE ? RANK_8 : RANK_1;
+
+    size_t count = 0;
+    while (bb) {
+        square_t from = bb_pop(&bb);
+        // Взятия
+        bb_t captures = enemies;
+        if (is_square_valid(pos->flags.ep_target)) 
+            captures |= bb_square(pos->flags.ep_target);
+        bb_t moves_valid = bb_attacks_pawn(from, color(piece)) & captures;
+        // Ходы до повышения
+        bb_t move_one = bb_square(from + dir) & ~everyone;
+        moves_valid |= move_one & bb_rank(promote_rank);
+
+        // Генерируем ходы
+        while (moves_valid) {
+            square_t to = bb_pop(&moves_valid);
+            if (get_rank(to) == promote_rank) {
+                count += generate_promotes(moves + count, us, from, to, piece, get_piece(pos, to));
+            }
+            else {
+                bool is_ep = to == pos->flags.ep_target;
+                move_t move = {
+                    .from=from, .to=to,
+                    .piece=piece, get_piece(pos, to),
+                    .promote_to=PIECE_NONE, .castle=false, .en_passant=is_ep
+                };
+                moves[count++] = move;
+            }
+        }
+    }
+
+    return count;
+}
+
+// NOISY
+static int generate_noisy_piece_moves(position_t *pos, move_t *moves, piecetype_t piecetype, color_t us) {
+    assert(piecetype != PAWN);
+
+    bb_t bb = get_piece_bb(pos, piecetype, us);
+    const bb_t friends = pos->occupancy[us];
+    const bb_t enemies = pos->occupancy[opposite(us)];
+    const bb_t everyone = friends | enemies;
+
+    size_t count = 0;
+    while (bb) {
+        const square_t from = bb_pop(&bb);
+        bb_t moves_all = bb_attacks(piecetype, from, everyone);
+        // Разрешаем только взятия
+        bb_t moves_valid = moves_all & enemies;
+
+        // Генерируем ходы
+        while (moves_valid) {
+            const square_t to = bb_pop(&moves_valid);
+
+            move_t move = {
+                .from=from, .to=to,
+                .piece=to_piece(piecetype, us), get_piece(pos, to),
+                .promote_to=PIECE_NONE, .castle=false, .en_passant=false
+            };
+            moves[count++] = move;
+        }
+    }
+
+    return count;
+}
+
+int generate_all_noisy(position_t *pos, move_t *moves) {
+    int move_count = 0;
+
+    color_t us = side_to_move(pos);
+    move_count += generate_noisy_pawn_moves(pos, moves, us);
+
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
+        move_count += generate_noisy_piece_moves(pos, moves + move_count, piecetype, us);
+    }
+
+    return move_count;
+}
+
+int generate_legal_noisy(position_t *pos, move_t *moves) {
     move_t all[MOVES_MAX];
-    int n = generate_all(pos, all);
+    int n = generate_all_noisy(pos, all);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)
     {
         move_t *move = &all[i];
 
-        bool noisy = move->capture != PIECE_NONE
-                  || move->promote_to != PIECE_NONE
-                  || move->en_passant;
-
-        // Если тихий ход
-        if (!noisy) continue;
-
+        PSTART(12, "LEG - Legal Check");
         if (is_move_legal(pos, move))
             moves[move_count++] = *move;
+        PEND(12);
     }
 
     return move_count;

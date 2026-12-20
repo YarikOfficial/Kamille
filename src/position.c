@@ -54,18 +54,24 @@ bool is_square_attacked(position_t *pos, square_t sq, color_t by_side) {
     assert(is_square_valid(sq));
     assert(by_side == WHITE || by_side == BLACK);
 
-    bb_t bb = pos->pieces[by_side][PAWN];
-    while (bb) {
-        square_t from = bb_pop(&bb);
-        if (bb_attacks_pawn(from, by_side) & bb_square(sq)) return true;
-    }
-    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
-        bb = pos->pieces[by_side][piecetype];
-        while (bb) {
-            square_t from = bb_pop(&bb);
-            if (bb_attacks(piecetype, from, occupancy_all(pos)) & bb_square(sq))
-                return true;
-        }
-    }
+    bb_t occupancy = occupancy_all(pos);
+
+    if (bb_attacks_pawn(sq, opposite(by_side)) & pos->pieces[by_side][PAWN])
+        return true;
+
+    if (bb_attacks_knight(sq) & pos->pieces[by_side][KNIGHT])
+        return true;
+
+    if (bb_attacks_king(sq) & pos->pieces[by_side][KING])
+        return true;
+
+    bb_t bishops_queens = pos->pieces[by_side][BISHOP] | pos->pieces[by_side][QUEEN];
+    if (bb_attacks_bishop(sq, occupancy) & bishops_queens)
+        return true;
+
+    bb_t rooks_queens = pos->pieces[by_side][ROOK] | pos->pieces[by_side][QUEEN];
+    if(bb_attacks_rook(sq, occupancy) & rooks_queens)
+        return true;
+
     return false;
 }

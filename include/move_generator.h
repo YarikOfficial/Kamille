@@ -17,7 +17,7 @@ typedef struct move_s {
 
 // CORE
 int generate_legal(position_t *pos, move_t *moves);
-int generate_noisy(position_t *pos, move_t *moves);
+int generate_legal_noisy(position_t *pos, move_t *moves);
 
 // HELPERS
 static inline bool is_capture(move_t *move) {
