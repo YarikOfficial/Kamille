@@ -243,16 +243,16 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
 
     move_t moves[MOVES_MAX];
     int move_count;
-    int max_score = -VALUE_INFINITE; 
+    int stand_pat = -VALUE_INFINITE;
     if (in_check) {
         // Генерируем все ходы
         move_count = generate_legal(pos, moves);
     }
     else {
         // Отсекаем если уже хорошо (Stand-pat)
-        max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
-        if (max_score >= beta) return max_score;
-        if (max_score > alpha) alpha = max_score;
+        stand_pat = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+        if (stand_pat >= beta) return stand_pat;
+        if (stand_pat > alpha) alpha = stand_pat;
         // Генерируем шумные ходы
         move_count = generate_legal_noisy(pos, moves);
     }
@@ -264,12 +264,20 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
     move_order(search, pos, moves, priority, move_count, &move_none, ply);
 
     // Проверяем дочерние узлы
+    int max_score = stand_pat;
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &moves[i];
 
         int p = find_priority_move(priority, i, move_count);
         swap_moves(&moves[i], &moves[p]);
         swap_prio(&priority[i], &priority[p]);
+
+        // Delta pruning
+        if (is_capture(move) && !in_check && move->promote_to == PIECE_NONE) {
+            const int margin = 2 * VALUE_PAWN;
+            int gain = move->en_passant ? VALUE_PAWN : piece_values[type(move->capture)];
+            if (stand_pat + gain + margin <= alpha) continue;
+        }
 
         flags_t old_flags = pos->flags;
         make_move(pos, move);
@@ -330,14 +338,19 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
 
     PEND(2);
 
+    PSTART(8, "Reverse Futility Pruning");
     // Reverse Futility Pruning
     bool in_check = is_king_in_check(pos, side_to_move(pos));
-    int margin = 100;
     if (depth == 1 && ply > 0 && !in_check) {
+        const int margin = VALUE_PAWN;
         int eval_rfp = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
-        if (eval_rfp >= beta + margin) return eval_rfp; // fail soft
+        if (eval_rfp >= beta + margin) {
+            PEND(8);
+            return eval_rfp; // fail soft
+        }
     }
 
+    PEND(8);
     PSTART(3, "Null Move");
 
     // Отсечение нулевым ходом
