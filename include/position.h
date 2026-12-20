@@ -8,27 +8,6 @@
 #include "chess_types.h"
 #include "bitboard.h"
 
-// Начальные позиции
-#define POS_WHITE_QS_ROOK to_square(0, 0)
-#define POS_WHITE_KS_ROOK to_square(0, 7)
-#define POS_BLACK_QS_ROOK to_square(7, 0)
-#define POS_BLACK_KS_ROOK to_square(7, 7)
-
-// Позиции после рокировки
-#define POS_WHITE_KS_CASTLE_KING to_square(0, 6)
-#define POS_WHITE_QS_CASTLE_KING to_square(0, 2)
-#define POS_BLACK_KS_CASTLE_KING to_square(7, 6)
-#define POS_BLACK_QS_CASTLE_KING to_square(7, 2)
-
-#define POS_WHITE_KS_CASTLE_ROOK to_square(0, 5)
-#define POS_WHITE_QS_CASTLE_ROOK to_square(0, 3)
-#define POS_BLACK_KS_CASTLE_ROOK to_square(7, 5)
-#define POS_BLACK_QS_CASTLE_ROOK to_square(7, 3)
-
-// Повышения
-#define RANK_WHITE_PROMOTION RANK_8
-#define RANK_BLACK_PROMOTION RANK_1
-
 typedef struct flags_s{
     uint16_t halfmoves;
     square_t ep_target;
@@ -51,10 +30,10 @@ typedef struct position_s {
 
 // Bitboards
 static inline bb_t occupancy_white(position_t *pos) {
-    return pos->occupancy[BLACK];
+    return pos->occupancy[WHITE];
 }
 static inline bb_t occupancy_black(position_t *pos) {
-    return pos->occupancy[WHITE];
+    return pos->occupancy[BLACK];
 }
 static inline bb_t occupancy_all(position_t *pos) {
     return occupancy_black(pos) | occupancy_white(pos);

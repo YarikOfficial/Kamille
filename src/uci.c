@@ -86,7 +86,6 @@ void uci_position() {
 
         // Читаем аргумент moves
         moves = strtok(NULL, UCI_INPUT_DELIM);
-        if (moves == NULL) return;
     }
     else if (strcmp(opt, "fen") == 0) {
         // Читаем FEN
@@ -127,11 +126,7 @@ void uci_position() {
                 if (is_white(piece)) promote_to = make_white(promote_to);
             }
             
-            bool castle = false;
-            if (piece == WHITE_KING && (to == POS_WHITE_KS_CASTLE_KING || to == POS_WHITE_QS_CASTLE_KING))
-                castle = true;
-            if (piece == BLACK_KING && (to == POS_BLACK_KS_CASTLE_KING || to == POS_BLACK_QS_CASTLE_KING))
-                castle = true;
+            const bool castle = type(piece) == KING && dist_file(from, to) >= 2;
             move_t move = (move_t){
                 from, to, piece, capture, promote_to, 
                 castle, to == pos.flags.ep_target

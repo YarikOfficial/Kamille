@@ -15,8 +15,21 @@ static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) {
     if (!move->castle) return false;
 
     // Замок под атакой?
+    bool attacked = false;
+    if (move->to == SQ_G1) attacked = is_square_attacked(pos, SQ_E1, opposite(side))
+                                   || is_square_attacked(pos, SQ_F1, opposite(side))
+                                   || is_square_attacked(pos, SQ_G1, opposite(side));
+    if (move->to == SQ_C1) attacked = is_square_attacked(pos, SQ_E1, opposite(side))
+                                   || is_square_attacked(pos, SQ_D1, opposite(side))
+                                   || is_square_attacked(pos, SQ_C1, opposite(side));
+    if (move->to == SQ_G8) attacked = is_square_attacked(pos, SQ_E8, opposite(side))
+                                   || is_square_attacked(pos, SQ_F8, opposite(side))
+                                   || is_square_attacked(pos, SQ_G8, opposite(side));
+    if (move->to == SQ_C8) attacked = is_square_attacked(pos, SQ_E8, opposite(side))
+                                   || is_square_attacked(pos, SQ_D8, opposite(side))
+                                   || is_square_attacked(pos, SQ_C8, opposite(side));
 
-    return false;
+    return attacked;
 }
 
 static bool is_move_legal(position_t *pos, move_t *move) {
@@ -36,9 +49,9 @@ static int generate_promotes(move_t *moves, color_t us,
     size_t count = 0;
     for (piecetype_t piecetype = KNIGHT; piecetype <= QUEEN; ++piecetype) {
         move_t move = {
-            from, to,
-            piece, capture,
-            to_piece(piecetype, us), false, false
+            .from=from, .to=to,
+            .piece=piece, .capture=capture,
+            .promote_to=to_piece(piecetype, us), .castle=false, .en_passant=false
         };
         moves[count++] = move;
     }
@@ -84,9 +97,9 @@ static int generate_pawn_moves(position_t *pos, move_t *moves, color_t us) {
             else {
                 bool is_ep = to == pos->flags.ep_target;
                 move_t move = {
-                    from, to,
-                    piece, get_piece(pos, to), 
-                    PIECE_NONE, false, is_ep
+                    .from=from, .to=to,
+                    .piece=piece, get_piece(pos, to),
+                    .promote_to=PIECE_NONE, .castle=false, .en_passant=is_ep
                 };
                 moves[count++] = move;
             }
@@ -97,6 +110,8 @@ static int generate_pawn_moves(position_t *pos, move_t *moves, color_t us) {
 }
 
 static int generate_piece_moves(position_t *pos, move_t *moves, piecetype_t piecetype, color_t us) {
+    assert(piecetype != PAWN);
+
     bb_t bb = get_piece_bb(pos, piecetype, us);
     const bb_t friends = pos->occupancy[us];
     const bb_t enemies = pos->occupancy[opposite(us)];
@@ -106,7 +121,23 @@ static int generate_piece_moves(position_t *pos, move_t *moves, piecetype_t piec
     while (bb) {
         const square_t from = bb_pop(&bb);
         bb_t moves_all = bb_attacks(piecetype, from, everyone);
+        // Запрещаем взятия друзей
         bb_t moves_valid = moves_all & ~friends;
+        
+        // Рокировка
+        if (piecetype == KING) {
+            if (us == BLACK) {
+                if (pos->flags.can_black_ks_castle && (everyone & BB_PATH_BLACK_OO) == 0)
+                    moves_valid |= bb_square(SQ_G8);
+                if (pos->flags.can_black_qs_castle && (everyone & BB_PATH_BLACK_OOO) == 0)
+                    moves_valid |= bb_square(SQ_C8);
+            } else {
+                if (pos->flags.can_white_ks_castle && (everyone & BB_PATH_WHITE_OO) == 0)
+                    moves_valid |= bb_square(SQ_G1);
+                if (pos->flags.can_white_qs_castle && (everyone & BB_PATH_WHITE_OOO) == 0)
+                    moves_valid |= bb_square(SQ_C1);
+            }
+        }
 
         // Генерируем ходы
         while (moves_valid) {
@@ -114,9 +145,9 @@ static int generate_piece_moves(position_t *pos, move_t *moves, piecetype_t piec
 
             const bool castle = piecetype == KING && dist_file(from, to) >= 2;
             move_t move = {
-                from, to,
-                to_piece(piecetype, us), get_piece(pos, to), 
-                PIECE_NONE, castle, false
+                .from=from, .to=to,
+                .piece=to_piece(piecetype, us), get_piece(pos, to),
+                .promote_to=PIECE_NONE, .castle=castle, .en_passant=false
             };
             moves[count++] = move;
         }

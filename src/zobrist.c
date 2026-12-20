@@ -84,12 +84,12 @@ int calc_new_castle(move_t *move, int old_castle){
 
     // rook captured
     if (move->capture == WHITE_ROOK) {
-        if (move->to == POS_WHITE_KS_ROOK) new_castle &= ~4;
-        if (move->to == POS_WHITE_QS_ROOK) new_castle &= ~8;
+        if (move->to == SQ_H1) new_castle &= ~4;
+        if (move->to == SQ_A1) new_castle &= ~8;
     }
     if (move->capture == BLACK_ROOK) {
-        if (move->to == POS_BLACK_KS_ROOK) new_castle &= ~1;
-        if (move->to == POS_BLACK_QS_ROOK) new_castle &= ~2;
+        if (move->to == SQ_H8) new_castle &= ~1;
+        if (move->to == SQ_A8) new_castle &= ~2;
     }
 
     return new_castle;
@@ -98,21 +98,21 @@ int calc_new_castle(move_t *move, int old_castle){
 void zobrist_update_castle(position_t *pos, move_t *move, zhash_t *hash) {
     // Двигаем ладью
     if (move->castle) {
-        if (move->to == POS_BLACK_KS_CASTLE_KING) {
-            *hash ^= zobrist_keys[POS_BLACK_KS_ROOK][BLACK_ROOK];
-            *hash ^= zobrist_keys[POS_BLACK_KS_CASTLE_ROOK][BLACK_ROOK];
+        if (move->to == SQ_G8) {
+            *hash ^= zobrist_keys[SQ_H8][BLACK_ROOK];
+            *hash ^= zobrist_keys[SQ_F8][BLACK_ROOK];
         }
-        else if (move->to == POS_BLACK_QS_CASTLE_KING) {
-            *hash ^= zobrist_keys[POS_BLACK_QS_ROOK][BLACK_ROOK];
-            *hash ^= zobrist_keys[POS_BLACK_QS_CASTLE_ROOK][BLACK_ROOK];
+        else if (move->to == SQ_C8) {
+            *hash ^= zobrist_keys[SQ_A8][BLACK_ROOK];
+            *hash ^= zobrist_keys[SQ_D8][BLACK_ROOK];
         }
-        else if (move->to == POS_WHITE_KS_CASTLE_KING) {
-            *hash ^= zobrist_keys[POS_WHITE_KS_ROOK][WHITE_ROOK];
-            *hash ^= zobrist_keys[POS_WHITE_KS_CASTLE_ROOK][WHITE_ROOK];
+        else if (move->to == SQ_G1) {
+            *hash ^= zobrist_keys[SQ_H1][WHITE_ROOK];
+            *hash ^= zobrist_keys[SQ_F1][WHITE_ROOK];
         }
-        else if (move->to == POS_WHITE_QS_CASTLE_KING) {
-            *hash ^= zobrist_keys[POS_WHITE_QS_ROOK][WHITE_ROOK];
-            *hash ^= zobrist_keys[POS_WHITE_QS_CASTLE_ROOK][WHITE_ROOK];
+        else if (move->to == SQ_C1) {
+            *hash ^= zobrist_keys[SQ_A1][WHITE_ROOK];
+            *hash ^= zobrist_keys[SQ_D1][WHITE_ROOK];
         }
     }
 

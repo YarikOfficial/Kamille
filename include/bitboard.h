@@ -28,6 +28,11 @@ static const bb_t BB_RANK_6 = UINT64_C(0x0000FF0000000000);
 static const bb_t BB_RANK_7 = UINT64_C(0x00FF000000000000);
 static const bb_t BB_RANK_8 = UINT64_C(0xFF00000000000000);
 
+static const bb_t BB_PATH_WHITE_OO  = UINT64_C(0x0000000000000060); // f1, g1
+static const bb_t BB_PATH_BLACK_OO  = UINT64_C(0x6000000000000000); // f8, g8
+static const bb_t BB_PATH_WHITE_OOO = UINT64_C(0x000000000000000E); // b1, c1, d1
+static const bb_t BB_PATH_BLACK_OOO = UINT64_C(0x0E00000000000000); // b8, c8, d8
+
 typedef struct magics_s {
     bb_t *moves;
     uint64_t magic;

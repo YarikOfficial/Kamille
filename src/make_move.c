@@ -29,23 +29,23 @@ static void update_castle_rights(position_t *pos, move_t *move) {
     }
 
     // Отменяем право рокировки если ладья сдвинулась
-    if (move->from == POS_WHITE_QS_ROOK)
+    if (move->from == SQ_A1)
         pos->flags.can_white_qs_castle = 0;
-    else if (move->from == POS_WHITE_KS_ROOK)
+    else if (move->from == SQ_H1)
         pos->flags.can_white_ks_castle = 0;
-    else if (move->from == POS_BLACK_QS_ROOK)
+    else if (move->from == SQ_A8)
         pos->flags.can_black_qs_castle = 0;
-    else if (move->from == POS_BLACK_KS_ROOK)
+    else if (move->from == SQ_H8)
         pos->flags.can_black_ks_castle = 0;
 
     // Отменяем право рокировки, если ладью съели
-    if (move->to == POS_WHITE_KS_ROOK)
+    if (move->to == SQ_H1)
         pos->flags.can_white_ks_castle = false;
-    else if (move->to == POS_WHITE_QS_ROOK)
+    else if (move->to == SQ_A1)
         pos->flags.can_white_qs_castle = false;
-    else if (move->to == POS_BLACK_KS_ROOK)
+    else if (move->to == SQ_H8)
         pos->flags.can_black_ks_castle = false;
-    else if (move->to == POS_BLACK_QS_ROOK)
+    else if (move->to == SQ_A8)
         pos->flags.can_black_qs_castle = false;
 }
 
@@ -55,14 +55,14 @@ static void castle(position_t *pos, move_t *move)
     if (move->piece != WHITE_KING && move->piece != BLACK_KING) return;
 
     // Двигаем ладью
-    if (move->to == POS_WHITE_KS_CASTLE_KING)
-        move_piece(pos, POS_WHITE_KS_ROOK, POS_WHITE_KS_CASTLE_ROOK, WHITE_ROOK, PIECE_NONE);
-    else if (move->to == POS_WHITE_QS_CASTLE_KING)
-        move_piece(pos, POS_WHITE_QS_ROOK, POS_WHITE_QS_CASTLE_ROOK, WHITE_ROOK, PIECE_NONE);
-    else if (move->to == POS_BLACK_KS_CASTLE_KING)
-        move_piece(pos, POS_BLACK_KS_ROOK, POS_BLACK_KS_CASTLE_ROOK, BLACK_ROOK, PIECE_NONE);
-    else if (move->to == POS_BLACK_QS_CASTLE_KING)
-        move_piece(pos, POS_BLACK_QS_ROOK, POS_BLACK_QS_CASTLE_ROOK, BLACK_ROOK, PIECE_NONE);
+    if (move->to == SQ_G1)
+        move_piece(pos, SQ_H1, SQ_F1, WHITE_ROOK, PIECE_NONE);
+    else if (move->to == SQ_C1)
+        move_piece(pos, SQ_A1, SQ_D1, WHITE_ROOK, PIECE_NONE);
+    else if (move->to == SQ_G8)
+        move_piece(pos, SQ_H8, SQ_F8, BLACK_ROOK, PIECE_NONE);
+    else if (move->to == SQ_C8)
+        move_piece(pos, SQ_A8, SQ_D8, BLACK_ROOK, PIECE_NONE);
 }
 
 static void update_en_passant_target(position_t *pos, move_t *move) {
@@ -117,6 +117,7 @@ void make_move(position_t *pos, move_t *move)
     assert(type(move->capture) != KING);
     assert(is_square_valid(move->from));
     assert(is_square_valid(move->to));
+    assert(get_piece(pos, move->from) == move->piece);
 
     // Хеш
     zobrist_update(pos, move);
@@ -144,17 +145,17 @@ void make_move(position_t *pos, move_t *move)
 
 static void uncastle(position_t *pos, move_t *move) {
     if (move->castle) {
-        if (move->to == POS_WHITE_KS_CASTLE_KING) { 
-            unmove_piece(pos, POS_WHITE_KS_ROOK, POS_WHITE_KS_CASTLE_ROOK, WHITE_ROOK, PIECE_NONE);
+        if (move->to == SQ_G1) { 
+            unmove_piece(pos, SQ_H1, SQ_F1, WHITE_ROOK, PIECE_NONE);
         }
-        if (move->to == POS_WHITE_QS_CASTLE_KING) {
-            unmove_piece(pos, POS_WHITE_QS_ROOK, POS_WHITE_QS_CASTLE_ROOK, WHITE_ROOK, PIECE_NONE);
+        if (move->to == SQ_C1) {
+            unmove_piece(pos, SQ_A1, SQ_D1, WHITE_ROOK, PIECE_NONE);
         }
-        if (move->to == POS_BLACK_KS_CASTLE_KING) {
-            unmove_piece(pos, POS_BLACK_KS_ROOK, POS_BLACK_KS_CASTLE_ROOK, BLACK_ROOK, PIECE_NONE);
+        if (move->to == SQ_G8) {
+            unmove_piece(pos, SQ_H8, SQ_F8, BLACK_ROOK, PIECE_NONE);
         }
-        if (move->to == POS_BLACK_QS_CASTLE_KING) {
-            unmove_piece(pos, POS_BLACK_QS_ROOK, POS_BLACK_QS_CASTLE_ROOK, BLACK_ROOK, PIECE_NONE);
+        if (move->to == SQ_C8) {
+            unmove_piece(pos, SQ_A8, SQ_D8, BLACK_ROOK, PIECE_NONE);
         }
     }
 }
