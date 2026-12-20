@@ -11,7 +11,7 @@
 
 extern engine_t engine;
 
-static bool is_castle_attacked(position_t *pos, color_t side, move_t *move) {
+bool is_castle_attacked(position_t *pos, color_t side, move_t *move) {
     if (!move->castle) return false;
 
     // Замок под атакой?
@@ -160,7 +160,7 @@ static int generate_piece_moves(position_t *pos, move_t *moves, piecetype_t piec
     return count;
 }
 
-int generate_all(position_t *pos, move_t *moves) {
+int generate_pseudo(position_t *pos, move_t *moves) {
     int move_count = 0;
 
     color_t us = side_to_move(pos);
@@ -175,7 +175,7 @@ int generate_all(position_t *pos, move_t *moves) {
 
 int generate_legal(position_t *pos, move_t *moves) {
     move_t all[MOVES_MAX];
-    int n = generate_all(pos, all);
+    int n = generate_pseudo(pos, all);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)
@@ -267,7 +267,7 @@ static int generate_noisy_piece_moves(position_t *pos, move_t *moves, piecetype_
     return count;
 }
 
-int generate_all_noisy(position_t *pos, move_t *moves) {
+int generate_noisy_pseudo(position_t *pos, move_t *moves) {
     int move_count = 0;
 
     color_t us = side_to_move(pos);
@@ -282,7 +282,7 @@ int generate_all_noisy(position_t *pos, move_t *moves) {
 
 int generate_legal_noisy(position_t *pos, move_t *moves) {
     move_t all[MOVES_MAX];
-    int n = generate_all_noisy(pos, all);
+    int n = generate_noisy_pseudo(pos, all);
 
     int move_count = 0;
     for (int i = 0; i < n; ++i)

@@ -246,7 +246,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
     int stand_pat = -VALUE_INFINITE;
     if (in_check) {
         // Генерируем все ходы
-        move_count = generate_legal(pos, moves);
+        move_count = generate_pseudo(pos, moves);
     }
     else {
         // Отсекаем если уже хорошо (Stand-pat)
@@ -254,7 +254,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
         if (stand_pat >= beta) return stand_pat;
         if (stand_pat > alpha) alpha = stand_pat;
         // Генерируем шумные ходы
-        move_count = generate_legal_noisy(pos, moves);
+        move_count = generate_noisy_pseudo(pos, moves);
     }
 
     if (in_check && move_count == 0) return -(VALUE_MATE - ply);
@@ -264,6 +264,7 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
     move_order(search, pos, moves, priority, move_count, &move_none, ply);
 
     // Проверяем дочерние узлы
+    int legal_count = 0;
     int max_score = stand_pat;
     for (int i = 0; i < move_count; ++i) {
         move_t *move = &moves[i];
@@ -271,6 +272,9 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
         int p = find_priority_move(priority, i, move_count);
         swap_moves(&moves[i], &moves[p]);
         swap_prio(&priority[i], &priority[p]);
+
+        // Проверка легальности
+        if (is_castle_attacked(pos, side_to_move(pos), move)) continue;
 
         // Delta pruning
         if (is_capture(move) && !in_check && move->promote_to == PIECE_NONE) {
@@ -281,6 +285,12 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
 
         flags_t old_flags = pos->flags;
         make_move(pos, move);
+
+        // Проверка легальности
+        if (is_king_in_check(pos, opposite(side_to_move(pos)))) { unmake_move(pos, old_flags, move); continue; }
+
+        legal_count++;
+
         int score = -quiescence(search, pos, ply + 1, -beta, -alpha);
         unmake_move(pos, old_flags, move);
 
@@ -290,6 +300,8 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
         if (score > alpha) alpha = score;
         if (alpha >= beta) break;
     }
+
+    if (in_check && legal_count == 0) return -(VALUE_MATE - ply);
 
     return max_score;
 }
@@ -384,23 +396,9 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
 
     // Генерируем ходы
     move_t moves[MOVES_MAX];
-    int move_count = generate_legal(pos, moves);
+    int move_count = generate_pseudo(pos, moves);
 
     PEND(5);
-    PSTART(1, "Mate Draw");
-
-    // Мат
-    if (is_mate(pos, move_count)) {
-        PEND(1);
-        return -(VALUE_MATE - ply);
-    }
-    // Ничья
-    if (is_stalemate(pos, move_count)) {
-        PEND(1);
-        return -VALUE_DRAW;
-    }
-
-    PEND(1);
     PSTART(6, "Move ordering");
 
     // Определяем порядок ходов
@@ -415,6 +413,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     int og_alpha = alpha;
     int max_score = -VALUE_INFINITE;
     move_t best_move = MOVE_NONE;
+    int legal_count = 0;
     for (int i = 0; i < move_count; ++i) {
         // Выбираем приоритетный ход
         PSTART(6, "Move ordering");
@@ -425,19 +424,33 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
 
         move_t *move = &moves[i];
 
+        // Проверка легальности
+        if (is_castle_attacked(pos, side_to_move(pos), move)) continue;
+
         PSTART(7, "Make/Unmake");
         flags_t old_flags = pos->flags;
         make_move(pos, move);
         PEND(7);
 
+        // Проверка легальности
+        if (is_king_in_check(pos, opposite(side_to_move(pos)))) {
+            PSTART(7, "Make/Unmake");
+            unmake_move(pos, old_flags, move);
+            PEND(7);
+            continue;
+        }
+
+        // Счет легальных ходов
+        legal_count++;
+
         // Principle Variation Search
         int score;
-        if (i == 0) {
+        if (legal_count == 1) {
             score = -negamax(search, pos, -beta, -alpha, depth - 1, ply + 1);
         }
         else {
             // Late Move Reductions
-            int lmr = (depth >= LMR_DEPTH && !in_check) ? engine.lmrTable[depth][i] : 0;
+            int lmr = (depth >= LMR_DEPTH && !in_check) ? engine.lmrTable[depth][legal_count] : 0;
 
             score = -negamax(search, pos, -alpha - 1, -alpha, depth - 1 - lmr, ply + 1);
             // Уменьшенный поиск улучшил
@@ -476,6 +489,20 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         }
     }
 
+    PSTART(1, "Mate Draw");
+
+    // Мат
+    if (is_mate(pos, legal_count)) {
+        PEND(1);
+        return -(VALUE_MATE - ply);
+    }
+    // Ничья
+    if (is_stalemate(pos, legal_count)) {
+        PEND(1);
+        return -VALUE_DRAW;
+    }
+
+    PEND(1);
     PSTART(8, "Write");
 
     // Определяем тип оценки (Fail если вышли за окно [alpha, beta])

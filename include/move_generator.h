@@ -16,8 +16,11 @@ typedef struct move_s {
 } move_t;
 
 // CORE
+bool is_castle_attacked(position_t *pos, color_t side, move_t *move);
+
 int generate_legal(position_t *pos, move_t *moves);
-int generate_legal_noisy(position_t *pos, move_t *moves);
+int generate_pseudo(position_t *pos, move_t *moves);
+int generate_noisy_pseudo(position_t *pos, move_t *moves);
 
 // HELPERS
 static inline bool is_capture(move_t *move) {
