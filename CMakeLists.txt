@@ -19,6 +19,7 @@ add_executable(Kamille
     src/fen.c
     src/search.c
     src/bitboard.c
+    src/splitmix.c
 )
 target_include_directories(Kamille PUBLIC include)
 target_link_libraries(Kamille m)
@@ -36,6 +37,7 @@ add_executable(KamilleTest
     src/search.c
     src/profile.c
     src/bitboard.c
+    src/splitmix.c
 )
 target_include_directories(KamilleTest PUBLIC include)
 target_link_libraries(KamilleTest m)

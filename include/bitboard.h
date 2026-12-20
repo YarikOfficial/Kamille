@@ -6,6 +6,8 @@
 
 #include "chess_types.h"
 
+#define MAGIC_SEED 0xAABBCCDDEEFF0011ULL
+
 typedef uint64_t bb_t;
 
 static const bb_t BB_FILE_A = UINT64_C(0x0101010101010101);

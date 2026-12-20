@@ -1,6 +1,7 @@
 #include "zobrist.h"
 #include "chess_types.h"
 #include "position.h"
+#include "splitmix.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -9,21 +10,6 @@ static zhash_t zobrist_keys[RANKS * FILES][PIECE_NB];
 static zhash_t zobrist_side[COLOR_NB];
 static zhash_t zobrist_castling[CASTLING_VARIATIONS];
 static zhash_t zobrist_en_passant[FILES];
-
-static zhash_t splitmix_state;
-
-void splitmix_srand(zhash_t seed) {
-    splitmix_state = (seed == 0) ? 5489ULL : seed;
-}
-
-zhash_t splitmix_rand() {
-    splitmix_state += 0x9e3779b97f4a7c15;
-
-    zhash_t z = splitmix_state;
-    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9;
-    z = (z ^ (z >> 27)) * 0x94d049bb133111eb;
-    return z ^ (z >> 31);
-}
 
 void zobrist_generate_keys() {
     splitmix_srand(ZOBRIST_SEED);
