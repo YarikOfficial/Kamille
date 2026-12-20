@@ -168,7 +168,6 @@ void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
     if (move->en_passant) {
         int dir = is_white(move->piece) ? SOUTH : NORTH;
         square_t captured_sq = move->to + dir;
-        printf("ep %lc\n", captured_sq);
 
         piece_t captured = get_piece(pos, captured_sq);
         assert(captured != PIECE_NONE);

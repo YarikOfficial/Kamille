@@ -174,11 +174,6 @@ int engine_routine(void *arg) {
     return 0;
 }
 
-static void magic_init() {
-    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
-    }
-}
-
 static void engine_init_lookup()
 {
     // Формулы Late Move Reductions

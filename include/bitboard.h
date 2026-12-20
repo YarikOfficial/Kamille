@@ -55,6 +55,9 @@ typedef struct magics_s {
 
 
 void bb_on_empty_attacks_init();
+
+void magic_init();
+
 void bb_print(bb_t bb);
 
 static inline uint32_t magic_index(const magic_t *magic, bb_t occ) {

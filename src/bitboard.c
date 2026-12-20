@@ -23,6 +23,12 @@ void bb_print(bb_t bb) {
     }
 }
 
+void magic_init() {
+    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
+        
+    }
+}
+
 static bb_t dumb7fill(direction_t dir, bb_t gen, bb_t pro) {
     bb_t flood = 0;
     while (gen) {

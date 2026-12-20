@@ -61,7 +61,11 @@ static int generate_pawn_moves(position_t *pos, move_t *moves, color_t us) {
     size_t count = 0;
     while (bb) {
         square_t from = bb_pop(&bb);
-        bb_t moves_valid = bb_attacks_pawn(from, color(piece)) & enemies;
+        // Взятия
+        bb_t captures = enemies;
+        if (is_square_valid(pos->flags.ep_target)) 
+            captures |= bb_square(pos->flags.ep_target);
+        bb_t moves_valid = bb_attacks_pawn(from, color(piece)) & captures;
         // Обычный ход
         bb_t move_one = bb_square(from + dir) & ~everyone;
         moves_valid |= move_one;
@@ -78,12 +82,11 @@ static int generate_pawn_moves(position_t *pos, move_t *moves, color_t us) {
                 count += generate_promotes(moves + count, us, from, to, piece, get_piece(pos, to));
             }
             else {
-                if (get_rank(to) == RANK_1) printf("rank %d\n", get_rank(to));
-                bool ep = to == pos->flags.ep_target;
+                bool is_ep = to == pos->flags.ep_target;
                 move_t move = {
                     from, to,
                     piece, get_piece(pos, to), 
-                    PIECE_NONE, ep, false
+                    PIECE_NONE, false, is_ep
                 };
                 moves[count++] = move;
             }
@@ -113,7 +116,7 @@ static int generate_piece_moves(position_t *pos, move_t *moves, piecetype_t piec
             move_t move = {
                 from, to,
                 to_piece(piecetype, us), get_piece(pos, to), 
-                PIECE_NONE, false, castle
+                PIECE_NONE, castle, false
             };
             moves[count++] = move;
         }
