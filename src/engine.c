@@ -7,6 +7,8 @@
 
 #include "engine.h"
 
+#include "bitboard.h"
+#include "chess_types.h"
 #include "move_generator.h"
 #include "make_move.h"
 #include "evaluate.h"
@@ -172,6 +174,11 @@ int engine_routine(void *arg) {
     return 0;
 }
 
+static void magic_init() {
+    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
+    }
+}
+
 static void engine_init_lookup()
 {
     // Формулы Late Move Reductions
@@ -184,7 +191,9 @@ static void engine_init_lookup()
         engine.lmrTable[d][m] = (double)0.99 + log(d) * log(m) / 3.14;
     }}
 
-    bitboard_init();
+    // Битборды атак на пустой доске
+    bb_on_empty_attacks_init();
+    magic_init();
 }
 
 void engine_start() {

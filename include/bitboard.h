@@ -26,10 +26,6 @@ static const bb_t BB_RANK_6 = UINT64_C(0x0000FF0000000000);
 static const bb_t BB_RANK_7 = UINT64_C(0x00FF000000000000);
 static const bb_t BB_RANK_8 = UINT64_C(0xFF00000000000000);
 
-static const bb_t NOT_FILE_A = ~BB_FILE_A; 
-static const bb_t NOT_FILE_H = ~BB_FILE_H;
-
-
 enum {
     RANK_1,
     RANK_2,
@@ -51,20 +47,91 @@ enum {
     FILE_8,
 };
 
-void bitboard_init();
-bb_t attacks(piece_t piece, square_t sq);
+typedef struct magics_s {
+    uint64_t magic;
+    uint64_t mask;
+    size_t shift;
+} magic_t;
 
+
+void bb_on_empty_attacks_init();
 void bb_print(bb_t bb);
 
+static inline uint32_t magic_index(const magic_t *magic, bb_t occ) {
+    occ &= magic->mask;
+    occ *= magic->magic;
+    occ >>= magic->shift;
+    return occ;
+}
+
+static inline bb_t bb_attacks_pawn(square_t sq, color_t col) {
+    assert(is_square_valid(sq));
+    extern bb_t raw_attacks_pawn[COLOR_NB][SQUARE_NB];
+
+    return raw_attacks_pawn[col][sq];
+}
+
+static inline bb_t bb_attacks_knight(square_t sq) {
+    assert(is_square_valid(sq));
+    extern bb_t raw_attacks_pieces[PIECETYPE_NB][SQUARE_NB];
+
+    return raw_attacks_pieces[KNIGHT][sq];
+}
+
+static inline bb_t bb_attacks_bishop(square_t sq, bb_t occ) {
+    assert(is_square_valid(sq));
+    extern magic_t bishop_magics[SQUARE_NB];
+    extern bb_t magic_attacks_bishop[SQUARE_NB][512];
+
+    const magic_t *magic = &bishop_magics[sq];
+
+    return magic_attacks_bishop[sq][magic_index(magic, occ)];
+}
+
+static inline bb_t bb_attacks_rook(square_t sq, bb_t occ) {
+    assert(is_square_valid(sq));
+    extern magic_t rook_magics[SQUARE_NB];
+    extern bb_t magic_attacks_rook[SQUARE_NB][4096];
+
+    const magic_t *magic = &rook_magics[sq];
+
+    return magic_attacks_rook[sq][magic_index(magic, occ)];
+}
+
+static inline bb_t bb_attacks_queen(square_t sq, bb_t occ) {
+    assert(is_square_valid(sq));
+    return bb_attacks_bishop(sq, occ) | bb_attacks_rook(sq, occ);
+}
+
+static inline bb_t bb_attacks_king(square_t sq) {
+    assert(is_square_valid(sq));
+    extern bb_t raw_attacks_pieces[PIECETYPE_NB][SQUARE_NB];
+
+    return raw_attacks_pieces[KING][sq];
+}
+
+static inline bb_t bb_attacks(piecetype_t piecetype, square_t sq, bb_t occ) {
+    assert(is_square_valid(sq));
+    assert(piecetype >= KNIGHT && piecetype <= KING);
+    switch (piecetype) {
+        case KNIGHT: return bb_attacks_knight(sq);
+        case BISHOP: return bb_attacks_bishop(sq, occ);
+        case ROOK: return bb_attacks_rook(sq, occ);
+        case QUEEN: return bb_attacks_queen(sq, occ);
+        case KING: return bb_attacks_king(sq);
+        default: return 0;
+    }
+}
+
 static inline bb_t shift_n(bb_t bb)  {return (bb << 8);}
-static inline bb_t shift_e(bb_t bb)  {return (bb << 1) & NOT_FILE_A;}
-static inline bb_t shift_ne(bb_t bb) {return (bb << 9) & NOT_FILE_A;}
-static inline bb_t shift_nw(bb_t bb) {return (bb << 7) & NOT_FILE_H;}
+static inline bb_t shift_e(bb_t bb)  {return (bb << 1) & ~BB_FILE_A;}
+static inline bb_t shift_ne(bb_t bb) {return (bb << 9) & ~BB_FILE_A;}
+static inline bb_t shift_nw(bb_t bb) {return (bb << 7) & ~BB_FILE_H;}
 
 static inline bb_t shift_s(bb_t bb)  {return (bb >> 8);}
-static inline bb_t shift_w(bb_t bb)  {return (bb >> 1) & NOT_FILE_H;}
-static inline bb_t shift_sw(bb_t bb) {return (bb >> 9) & NOT_FILE_H;}
-static inline bb_t shift_se(bb_t bb) {return (bb >> 7) & NOT_FILE_A;}
+static inline bb_t shift_w(bb_t bb)  {return (bb >> 1) & ~BB_FILE_H;}
+static inline bb_t shift_sw(bb_t bb) {return (bb >> 9) & ~BB_FILE_H;}
+static inline bb_t shift_se(bb_t bb) {return (bb >> 7) & ~BB_FILE_A;}
 
 static inline bb_t shift_dir(bb_t bb, direction_t dir) {
     switch (dir) {

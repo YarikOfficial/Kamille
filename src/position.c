@@ -1,5 +1,6 @@
 #include "position.h"
 #include "bitboard.h"
+#include "chess_types.h"
 
 char piece_to_char(piece_t piece) {
     char c;
@@ -50,12 +51,19 @@ char piece_to_char(piece_t piece) {
 }
 
 bool is_square_attacked(position_t *pos, square_t sq, color_t by_side) {
-    for (piece_type_t p = PAWN; p < PIECE_TYPE_NB; ++p) {
-        piece_t piece = by_side == WHITE ? make_white((piece_t)p) : (piece_t)p;
-        bb_t bb = pos->pieces[piece];
+    assert(is_square_valid(sq));
+    assert(by_side == WHITE || by_side == BLACK);
+
+    bb_t bb = pos->pieces[by_side][PAWN];
+    while (bb) {
+        square_t from = bb_pop(&bb);
+        if (bb_attacks_pawn(from, by_side) & bb_square(sq)) return true;
+    }
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
+        bb = pos->pieces[by_side][piecetype];
         while (bb) {
             square_t from = bb_pop(&bb);
-            if (attacks(piece, from) & bb_square(sq))
+            if (bb_attacks(piecetype, from, occupancy_all(pos)) & bb_square(sq))
                 return true;
         }
     }

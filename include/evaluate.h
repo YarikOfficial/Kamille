@@ -18,19 +18,13 @@ enum {
     VALUE_STOP = (VALUE_INFINITE + 1)
 };
 
-const static int32_t piece_values[PIECE_NB] = {
-    [BLACK_PAWN]   = -VALUE_PAWN,
-    [BLACK_KNIGHT] = -VALUE_KNIGHT,
-    [BLACK_BISHOP] = -VALUE_BISHOP,
-    [BLACK_ROOK]   = -VALUE_ROOK,
-    [BLACK_QUEEN]  = -VALUE_QUEEN,
-    [BLACK_KING]   = 0,
-    [WHITE_PAWN]   = VALUE_PAWN,
-    [WHITE_KNIGHT] = VALUE_KNIGHT,
-    [WHITE_BISHOP] = VALUE_BISHOP,
-    [WHITE_ROOK]   = VALUE_ROOK,
-    [WHITE_QUEEN]  = VALUE_QUEEN,
-    [WHITE_KING]   = 0,
+const static uint32_t piece_values[PIECETYPE_NB] = {
+    [PAWN]   = VALUE_PAWN,
+    [KNIGHT] = VALUE_KNIGHT,
+    [BISHOP] = VALUE_BISHOP,
+    [ROOK]   = VALUE_ROOK,
+    [QUEEN]  = VALUE_QUEEN,
+    [KING]   = 0,
 };
 
 #define VALUE_TEMPO 15

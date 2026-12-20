@@ -40,7 +40,7 @@ static void tt_write(zhash_t hash, int score, int depth, int ply,
 }
 
 bool is_entry_valid(tt_entry_t *entry, position_t *pos, uint32_t depth, int alpha, int beta) {
-    if (entry->hash != position_hash_peek(pos)) return false;
+    if (entry->hash != pos_hash_peek(pos)) return false;
     if (entry->depth < depth) return false;
     if (entry->halfmoves != pos->flags.halfmoves) return false;
 
@@ -66,7 +66,7 @@ int relative_eval(tt_entry_t *tt_entry, int ply) {
 
 static bool is_3rep(position_t *pos) {
     int pos_repeats = 0;
-    zhash_t hash = position_hash_peek(pos);
+    zhash_t hash = pos_hash_peek(pos);
 
     for (int ply = 2; ply <= pos->flags.halfmoves; ply += 2) {
         int idx = pos->hash_history_count - 1 - ply;
@@ -309,7 +309,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     PSTART(2, "TT lookup");
 
     // Проверяем транспозиционную таблицу
-    tt_entry_t tt_entry = tt_read(position_hash_peek(pos));
+    tt_entry_t tt_entry = tt_read(pos_hash_peek(pos));
     if (is_entry_valid(&tt_entry, pos, depth, alpha, beta)) {
         PEND(2);
         if (ply == 0) search->best = tt_entry.best_move;
@@ -373,7 +373,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     PSTART(6, "Move ordering");
 
     // Определяем порядок ходов
-    move_t hash_move = position_hash_peek(pos) == tt_entry.hash ? tt_entry.best_move : MOVE_NONE;
+    move_t hash_move = pos_hash_peek(pos) == tt_entry.hash ? tt_entry.best_move : MOVE_NONE;
 
     uint32_t priority[MOVES_MAX];
     move_order(search, pos, moves, priority, move_count, &hash_move, ply);
@@ -455,7 +455,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
 
     // Возвращаем лучший результат
     if (ply == 0 && max_score > og_alpha) search->best = best_move;
-    tt_write(position_hash_peek(pos), max_score, depth, ply, best_move, score_type, pos->flags.halfmoves);
+    tt_write(pos_hash_peek(pos), max_score, depth, ply, best_move, score_type, pos->flags.halfmoves);
 
     PEND(8);
 

@@ -1,4 +1,5 @@
 #include "zobrist.h"
+#include "chess_types.h"
 #include "position.h"
 
 #include <stdint.h>
@@ -48,11 +49,13 @@ zhash_t zobrist_compute(position_t *pos) {
     zhash_t hash = 0;
 
     // Фигуры
-    for (int p = 0; p < PIECE_NB; ++p) {
-        bb_t bb = pos->pieces[p];
-        while (bb) {
-            square_t bit = bb_pop(&bb);
-            hash ^= zobrist_keys[bit][p];
+    for (color_t col = 0; col < COLOR_NB; ++col) {
+        for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+            bb_t bb = get_piece_bb(pos, piecetype, col);
+            while (bb) {
+                square_t bit = bb_pop(&bb);
+                hash ^= zobrist_keys[bit][to_piece(piecetype, col)];
+            }
         }
     }
 
@@ -175,7 +178,7 @@ void zobrist_update_en_passant(position_t *pos, move_t *move, zhash_t *hash) {
 }
 
 void zobrist_update(position_t *pos, move_t *move) {
-    zhash_t hash = position_hash_peek(pos);
+    zhash_t hash = pos_hash_peek(pos);
 
     // piece captured
     zobrist_update_move(move, &hash);
@@ -190,11 +193,11 @@ void zobrist_update(position_t *pos, move_t *move) {
     // castle
     zobrist_update_castle(pos, move, &hash);
     
-    position_hash_push(pos, hash);
+    pos_hash_push(pos, hash);
 }
 
 void zobrist_null_update(position_t *pos) {
-    zhash_t hash = position_hash_peek(pos);
+    zhash_t hash = pos_hash_peek(pos);
 
     // remove en-passant
     if (pos->flags.ep_target != SQUARE_NONE)
@@ -204,5 +207,5 @@ void zobrist_null_update(position_t *pos) {
     hash ^= zobrist_side[is_white_move(pos)];   // delete
     hash ^= zobrist_side[!is_white_move(pos)];  // add
 
-    position_hash_push(pos, hash);
+    pos_hash_push(pos, hash);
 }

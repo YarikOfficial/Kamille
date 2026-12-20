@@ -214,5 +214,5 @@ void position_set_fen(position_t *pos, const char *fen) {
 
     // Zobrist
     pos->hash_history_count = 0;
-    position_hash_push(pos, zobrist_compute(pos));
+    pos_hash_push(pos, zobrist_compute(pos));
 }

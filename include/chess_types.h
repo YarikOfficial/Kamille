@@ -42,8 +42,8 @@ typedef enum : uint8_t {
     ROOK,
     QUEEN,
     KING,
-    PIECE_TYPE_NB,
-} piece_type_t;
+    PIECETYPE_NB,
+} piecetype_t;
 
 typedef uint8_t square_t;
 typedef int8_t direction_t;
@@ -132,6 +132,11 @@ static inline uint8_t dist_square(square_t a, square_t b) {
 // PIECES
 char piece_to_char(piece_t piece);
 
-static inline piece_type_t type(piece_t piece) {
-    return is_white(piece) ? (piece_type_t)(piece - WHITE_PAWN) : (piece_type_t)piece;
+static inline piece_t to_piece(piecetype_t piecetype, color_t col) {
+    assert(piecetype >= PAWN && piecetype <= KING);
+    return col == WHITE ? (piece_t)piecetype + WHITE_PAWN : (piece_t)piecetype;
+}
+
+static inline piecetype_t type(piece_t piece) {
+    return is_white(piece) ? (piecetype_t)(piece - WHITE_PAWN) : (piecetype_t)piece;
 }
