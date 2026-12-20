@@ -5,7 +5,7 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+add_compile_options(-march=native)
 
 add_executable(Kamille 
     src/main.c
