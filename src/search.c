@@ -353,6 +353,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     // Лист
     if (depth == 0) {
         PSTART(4, "Quiescence");
+        search->nodes--;
         int q = quiescence(search, pos, ply, alpha, beta);
         PEND(4);
         return q;

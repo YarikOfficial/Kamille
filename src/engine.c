@@ -111,6 +111,8 @@ void engine_search() {
 
         // Ищем лучший ход
         int score = negamax(&search, &engine.pos, alpha, beta, search.cur_depth, 0);
+        // Аккумулируем узлы
+        engine.nodes += search.nodes;
         // Если внутри Aspiration Window
         if (score > alpha && score < beta) {
             // Не нашли ходов
@@ -138,8 +140,6 @@ void engine_search() {
             beta = score + AW_WIDTH;
         }
 
-        // Аккумулируем узлы
-        engine.nodes += search.nodes;
         // Лог
         uint64_t time_ms = get_time_ms() - engine.start_time;
         engine_depth_log(&search, score, time_ms);
