@@ -19,6 +19,8 @@ enum {
     VALUE_STOP = (VALUE_INFINITE + 1)
 };
 
+#define MOPUP_THESHHOLD (VALUE_ROOK + VALUE_PAWN)
+
 const static uint32_t piece_values[PIECETYPE_NB] = {
     [PAWN]   = VALUE_PAWN,
     [KNIGHT] = VALUE_KNIGHT,

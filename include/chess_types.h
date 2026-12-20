@@ -96,6 +96,17 @@ enum {
     FILE_NB
 };
 
+static const int center_distance[64] = {
+  3, 3, 3, 3, 3, 3, 3, 3,
+  3, 2, 2, 2, 2, 2, 2, 3,
+  3, 2, 1, 1, 1, 1, 2, 3,
+  3, 2, 1, 0, 0, 1, 2, 3,
+  3, 2, 1, 0, 0, 1, 2, 3,
+  3, 2, 1, 1, 1, 1, 2, 3,
+  3, 2, 2, 2, 2, 2, 2, 3,
+  3, 3, 3, 3, 3, 3, 3, 3
+};
+
 // COLORS
 static inline color_t color(piece_t piece) {
     return piece >= WHITE_PAWN ? WHITE : BLACK;
@@ -156,6 +167,14 @@ static inline uint8_t dist_square(square_t a, square_t b) {
     uint8_t r = dist_rank(a, b);
     uint8_t f = dist_file(a, b);
     return r > f ? r : f;
+}
+
+static inline uint8_t cmd(square_t a) {
+    return center_distance[a];
+}
+
+static inline uint8_t md(square_t a, square_t b) {
+    return dist_rank(a, b) + dist_file(a, b);
 }
 
 // PIECES

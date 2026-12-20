@@ -142,6 +142,14 @@ int evaluate(position_t *pos) {
 
     // Бонус за право хода
     eval += is_white_move(pos) ? VALUE_TEMPO : -VALUE_TEMPO;
+
+    // Зачистка (Mop-up)
+    square_t bking = find_king(pos, BLACK);
+    square_t wking = find_king(pos, WHITE);
+    if (pawns[BLACK] == 0 && eval >= MOPUP_THESHHOLD)
+        eval += 4.7 * cmd(bking) + 1.6 * (14 - md(bking, wking));
+    if (pawns[WHITE] == 0 && eval <= -MOPUP_THESHHOLD)
+        eval -= 4.7 * cmd(wking) + 1.6 * (14 - md(bking, wking));
     
     return eval;
 }
