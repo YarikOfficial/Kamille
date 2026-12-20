@@ -1,4 +1,5 @@
 #include "search.h"
+#include "chess_types.h"
 #include "evaluate.h"
 #include "make_move.h"
 #include "position.h"
@@ -233,19 +234,30 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
         return VALUE_STOP;
     }
 
-    if (ply > SEARCH_QUIESCENCE_DEPTH_MAX) return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+    bool in_check = is_king_in_check(pos, side_to_move(pos));
+    if (ply > SEARCH_QUIESCENCE_DEPTH_MAX && !in_check)
+        return is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
 
     // Считаем узлы
     search->nodes++;
 
-    // Отсекаем если уже хорошо (Stand-pat)
-    int max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
-    if (max_score >= beta) return max_score;
-    if (max_score > alpha) alpha = max_score;
-
-    // Генерируем ходы
     move_t moves[MOVES_MAX];
-    int move_count = generate_noisy(pos, moves);
+    int move_count;
+    int max_score = -VALUE_INFINITE; 
+    if (in_check) {
+        // Генерируем все ходы
+        move_count = generate_legal(pos, moves);
+    }
+    else {
+        // Отсекаем если уже хорошо (Stand-pat)
+        max_score = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+        if (max_score >= beta) return max_score;
+        if (max_score > alpha) alpha = max_score;
+        // Генерируем шумные ходы
+        move_count = generate_noisy(pos, moves);
+    }
+
+    if (in_check && move_count == 0) return -(VALUE_MATE - ply);
 
     uint32_t priority[MOVES_MAX];
     move_t move_none = MOVE_NONE;
@@ -339,14 +351,10 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
 
     // Лист
     if (depth == 0) {
-        // Не заканчиваем поиск на шахе
-        if (in_check) depth = 1;
-        else {
-            PSTART(4, "Quiescence");
-            int q = quiescence(search, pos, ply, alpha, beta);
-            PEND(4);
-            return q;
-        }
+        PSTART(4, "Quiescence");
+        int q = quiescence(search, pos, ply, alpha, beta);
+        PEND(4);
+        return q;
     }
 
     PSTART(5, "Move Generation");

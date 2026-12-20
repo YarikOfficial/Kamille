@@ -1,6 +1,7 @@
 #include <limits.h>
 
 #include "evaluate.h"
+#include "chess_types.h"
 #include "position.h"
 
 static inline int phase_lerp(int phase, int mg, int eg) {
@@ -11,10 +12,6 @@ int evaluate(position_t *pos) {
     int phase = 0; // Фаза игры
     int value_mg[PIECETYPE_NB] = {};
     int value_eg[PIECETYPE_NB] = {};
-    // Дополнительные данные для эвристик
-    int pawns[COLOR_NB][FILES] = {0}; // Для сдвоенных пешек
-    int bishops[COLOR_NB] = {0}; // Для пар слонов
-    int rooks[COLOR_NB][FILES] = {0}; // Для открытых линий
 
     for (color_t col = 0; col < COLOR_NB; ++col) {
         for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
@@ -38,39 +35,60 @@ int evaluate(position_t *pos) {
         eval += phase_lerp(phase, value_mg[piecetype], value_eg[piecetype]);
     }
 
-    // Дополнительные факторы
-    // for (int f = 0; f < FILES; ++f) {
-    //     // Сдвоенные пешки
-    //     if (pawns[1][f] > 1) eval += pawns[1][f] * VALUE_DOUBLE_PAWNS; // белые
-    //     if (pawns[0][f] > 1) eval -= pawns[0][f] * VALUE_DOUBLE_PAWNS; // черные
-        
-    //     // Изолированные пешки
-    //     if (pawns[1][f] > 0 && // белые
-    //         (f == 0                    || pawns[1][f - 1] == 0) && 
-    //         (f == FILES - 1 || pawns[1][f + 1] == 0))
-    //         eval += VALUE_ISOLATED_PAWNS;
-    //     if (pawns[0][f] > 0 && // черные
-    //         (f == 0                    || pawns[0][f - 1] == 0) && 
-    //         (f == FILES - 1 || pawns[0][f + 1] == 0))
-    //         eval -= VALUE_ISOLATED_PAWNS;
+    // Эвристики
+    bb_t pawns[COLOR_NB] = {
+        get_piece_bb(pos, PAWN, BLACK),
+        get_piece_bb(pos, PAWN, WHITE)
+    };
 
-    //     // Ладья на открытой линии
-    //     if (pawns[0][f] == 0 && pawns[1][f] == 0)
-    //     {
-    //         if (rooks[1][f] > 0) eval += VALUE_ROOK_ON_OPEN;
-    //         if (rooks[0][f] > 0) eval -= VALUE_ROOK_ON_OPEN;
-    //     }
+    bb_t rooks[COLOR_NB] = {
+        get_piece_bb(pos, ROOK, BLACK),
+        get_piece_bb(pos, ROOK, WHITE)
+    };
 
-    //     // Ладья на полуоткрытой линии
-    //     if (pawns[1][f] == 0 && pawns[0][f] > 0 && rooks[1][f] > 0)
-    //         eval += VALUE_ROOK_ON_HALF_OPEN;
-    //     if (pawns[0][f] == 0 && pawns[1][f] > 0 && rooks[0][f] > 0)
-    //         eval -= VALUE_ROOK_ON_HALF_OPEN;
-    // }
+    bb_t bishops[COLOR_NB] = {
+        get_piece_bb(pos, BISHOP, BLACK),
+        get_piece_bb(pos, BISHOP, WHITE)
+    };
 
-    // // Пара слонов
-    // eval += bishops[1] >= 2 ? VALUE_BISHOP_PAIR : 0;
-    // eval -= bishops[0] >= 2 ? VALUE_BISHOP_PAIR : 0;
+    for (int f = 0; f < FILES; ++f) {
+        bb_t file = bb_file(f);
+        // Количество фигур на файле
+        int file_npawns[COLOR_NB] = {
+            bb_popcount(pawns[BLACK] & file),
+            bb_popcount(pawns[WHITE] & file)
+        };
+        int file_nrooks[COLOR_NB] = {
+            bb_popcount(rooks[BLACK] & file),
+            bb_popcount(rooks[WHITE] & file)
+        };
+        // Сдвоенные пешки
+        if (file_npawns[WHITE] > 1) eval += (file_npawns[WHITE] - 1) * VALUE_DOUBLE_PAWNS;
+        if (file_npawns[BLACK] > 1) eval -= (file_npawns[BLACK] - 1) * VALUE_DOUBLE_PAWNS;
+        // Ладья на открытой линии
+        if (file_npawns[WHITE] + file_npawns[BLACK] == 0) {
+            eval += file_nrooks[WHITE] * VALUE_ROOK_ON_OPEN;
+            eval -= file_nrooks[BLACK] * VALUE_ROOK_ON_OPEN;
+        }
+        // Ладья на полуоткрытой линии
+        if (file_npawns[BLACK] > 0 && file_npawns[WHITE] == 0)
+            eval += file_nrooks[WHITE] * VALUE_ROOK_ON_HALF_OPEN;
+        if (file_npawns[WHITE] > 0 && file_npawns[BLACK] == 0)
+            eval -= file_nrooks[BLACK] * VALUE_ROOK_ON_HALF_OPEN;
+        // Изолированные пешки
+        bb_t east_file = shift_e(file);
+        bb_t west_file = shift_w(file);
+        int neighbours[COLOR_NB] = {
+            bb_popcount(pawns[BLACK] & (east_file | west_file)),
+            bb_popcount(pawns[WHITE] & (east_file | west_file))
+        };
+        if (neighbours[WHITE] == 0) eval += file_npawns[WHITE] * VALUE_ISOLATED_PAWNS;
+        if (neighbours[BLACK] == 0) eval -= file_npawns[BLACK] * VALUE_ISOLATED_PAWNS;
+    }
+
+    // Пара слонов
+    if (bb_popcount(bishops[WHITE]) >= 2) eval += VALUE_BISHOP_PAIR;
+    if (bb_popcount(bishops[BLACK]) >= 2) eval -= VALUE_BISHOP_PAIR;
 
     // Бонус за право хода
     eval += is_white_move(pos) ? VALUE_TEMPO : -VALUE_TEMPO;

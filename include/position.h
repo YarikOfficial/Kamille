@@ -68,6 +68,9 @@ static inline bool is_white_move(position_t *pos) {
 
 // PIECES
 static inline bool has_non_pawns(position_t *pos, color_t side) {
+    for (piecetype_t piecetype = KNIGHT; piecetype <= QUEEN; ++piecetype) {
+        if (get_piece_bb(pos, piecetype, side)) return true;
+    }
     return false;
 }
 

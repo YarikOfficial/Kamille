@@ -73,24 +73,16 @@ int calc_new_castle(move_t *move, int old_castle){
         new_castle &= ~(2 + 1);
 
     // rook moved
-    if (move->piece == WHITE_ROOK) {
-        if (get_file(move->from) == 0) new_castle &= ~8;
-        if (get_file(move->from) == 7) new_castle &= ~4;
-    }
-    if (move->piece == BLACK_ROOK) {
-        if (get_file(move->from) == 0) new_castle &= ~2;
-        if (get_file(move->from) == 7) new_castle &= ~1;
-    }
+    if (move->from == SQ_A1) new_castle &= ~8;
+    if (move->from == SQ_H1) new_castle &= ~4;
+    if (move->from == SQ_A8) new_castle &= ~2;
+    if (move->from == SQ_H8) new_castle &= ~1;
 
     // rook captured
-    if (move->capture == WHITE_ROOK) {
-        if (move->to == SQ_H1) new_castle &= ~4;
-        if (move->to == SQ_A1) new_castle &= ~8;
-    }
-    if (move->capture == BLACK_ROOK) {
-        if (move->to == SQ_H8) new_castle &= ~1;
-        if (move->to == SQ_A8) new_castle &= ~2;
-    }
+    if (move->to == SQ_H1) new_castle &= ~4;
+    if (move->to == SQ_A1) new_castle &= ~8;
+    if (move->to == SQ_H8) new_castle &= ~1;
+    if (move->to == SQ_A8) new_castle &= ~2;
 
     return new_castle;
 }
