@@ -43,7 +43,7 @@ const static int32_t value_mobility[PIECETYPE_NB] = {
     [KNIGHT] = 3,
     [BISHOP] = 3,
     [ROOK]   = 4,
-    [QUEEN]  = 5,
+    [QUEEN]  = 2,
     [KING]   = -5,
 };
 

@@ -329,10 +329,18 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     }
 
     PEND(2);
+
+    // Reverse Futility Pruning
+    bool in_check = is_king_in_check(pos, side_to_move(pos));
+    int margin = 100;
+    if (depth == 1 && ply > 0 && !in_check) {
+        int eval_rfp = is_white_move(pos) ? evaluate(pos) : -evaluate(pos);
+        if (eval_rfp >= beta + margin) return eval_rfp; // fail soft
+    }
+
     PSTART(3, "Null Move");
 
     // Отсечение нулевым ходом
-    bool in_check = is_king_in_check(pos, side_to_move(pos));
     if (can_null_move_prune(pos, beta, ply, depth, in_check)) {
         flags_t old_flags = pos->flags;
         make_null_move(pos);
@@ -353,7 +361,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     // Лист
     if (depth == 0) {
         PSTART(4, "Quiescence");
-        search->nodes--;
+        search->nodes--; // Не считаем узлы дважды (в quiescense)
         int q = quiescence(search, pos, ply, alpha, beta);
         PEND(4);
         return q;
