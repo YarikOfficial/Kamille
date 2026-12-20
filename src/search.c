@@ -314,7 +314,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     PSTART(1, "Mate Draw");
     // Ничья
     if (is_50move(pos) || is_3rep(pos)) {
-        PEND(2);
+        PEND(1);
         return -VALUE_DRAW;
     }
     PEND(1);
@@ -348,6 +348,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         if (engine.stopping) return VALUE_STOP;
         if (value >= beta && abs(value) <= VALUE_MATE - SEARCH_DEPTH_MAX) return value;
     }
+    PEND(3);
 
     // Лист
     if (depth == 0) {

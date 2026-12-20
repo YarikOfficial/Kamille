@@ -39,7 +39,9 @@ static bool is_move_legal(position_t *pos, move_t *move) {
     if (is_castle_attacked(pos, side, move)) return false;
 
     make_move(pos, move);
+    PSTART(14, "King 'Check' Check");
     bool legal = !is_king_in_check(pos, side);
+    PEND(14);
     unmake_move(pos, old_flags, move);
 
     return legal;
