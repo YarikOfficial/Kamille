@@ -95,6 +95,8 @@ void position_set_fen(position_t *pos, const char *fen) {
     // Обнуляем битборды
     memset(pos->pieces, 0, sizeof(pos->pieces));
     memset(pos->occupancy, 0, sizeof(pos->occupancy));
+    for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq)
+        pos->mailbox[sq] = PIECE_NONE;
 
     fen_reader_init(fen);
 

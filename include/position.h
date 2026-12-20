@@ -19,7 +19,7 @@ typedef struct flags_s{
 } flags_t;
 
 typedef struct position_s {
-    piece_t mailbox[SQUARE_NB]; // TODO: EMPTY NOW
+    piece_t mailbox[SQUARE_NB];
     bb_t pieces[COLOR_NB][PIECETYPE_NB];
     bb_t occupancy[COLOR_NB];
     flags_t flags;
@@ -75,22 +75,20 @@ static inline bool has_non_pawns(position_t *pos, color_t side) {
 }
 
 static inline piece_t get_piece(position_t *pos, square_t sq) {
-    for (color_t col = 0; col < COLOR_NB; ++col) {
-        for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
-            if (bb_is_set(pos->pieces[col][piecetype], sq)) return to_piece(piecetype, col);
-        }
-    }
-    return PIECE_NONE;
+    assert(is_square_valid(sq));
+    return pos->mailbox[sq];
 }
 
 static inline void piece_set(position_t *pos, piece_t piece, square_t sq) {
     bb_set(&pos->pieces[color(piece)][type(piece)], sq);
     bb_set(&pos->occupancy[color(piece)], sq);
+    pos->mailbox[sq] = piece;
 }
 
 static inline void piece_reset(position_t *pos, piece_t piece, square_t sq) {
     bb_reset(&pos->pieces[color(piece)][type(piece)], sq);
     bb_reset(&pos->occupancy[color(piece)], sq);
+    if (pos->mailbox[sq] == piece) pos->mailbox[sq] = PIECE_NONE;
 }
 
 bool is_square_attacked(position_t *pos, square_t sq, color_t by_side);

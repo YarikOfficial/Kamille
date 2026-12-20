@@ -36,8 +36,10 @@ static bool is_move_legal(position_t *pos, move_t *move) {
     color_t side = side_to_move(pos);
     flags_t old_flags = pos->flags;
 
+    if (is_castle_attacked(pos, side, move)) return false;
+
     make_move(pos, move);
-    bool legal = !is_king_in_check(pos, side) && !is_castle_attacked(pos, side, move);
+    bool legal = !is_king_in_check(pos, side);
     unmake_move(pos, old_flags, move);
 
     return legal;
