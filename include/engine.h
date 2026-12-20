@@ -11,7 +11,7 @@
 #define AW_MISS 100
 #define AW_DEPTH 5
 
-#define ENGINE_VER "v3 «Careless»"
+#define ENGINE_VER "v4 «Traumatizer»"
 
 typedef enum ENGINE_STATUS : uint8_t { 
     ENGINE_INACTIVE, 
