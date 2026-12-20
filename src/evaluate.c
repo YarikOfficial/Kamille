@@ -27,12 +27,14 @@ int evaluate(position_t *pos) {
                 value_mg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + mg_pst[piece][sq]);
                 value_eg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + eg_pst[piece][sq]);
                 // Добавляем фигуры кроме пешек в фазу
-                if (piecetype != PAWN) phase += piece_values[piecetype];
+                if (piecetype != PAWN) {
+                    phase += piece_values[piecetype];
 
-                // Мобильность фигур
-                bb_t moves = bb_attacks(piecetype, sq, everybody);
-                moves &= ~pos->occupancy[col];
-                mobility[col][piecetype] += bb_popcount(moves);
+                    // Мобильность фигур
+                    bb_t moves = bb_attacks(piecetype, sq, everybody);
+                    moves &= ~pos->occupancy[col];
+                    mobility[col][piecetype] += bb_popcount(moves);
+                }
             }
         }
     }
@@ -42,16 +44,16 @@ int evaluate(position_t *pos) {
     // Ограничиваем фазу (если вдруг станет больше фигур)
     if (phase > MAX_PHASE) phase = MAX_PHASE;
     // Сглаживаем эндшпиль и миттельшпиль
-    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
+    for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
         eval += phase_lerp(phase, value_mg[piecetype], value_eg[piecetype]);
     }
 
     // ЭВРИСТИКИ
     // Мобильность
-    for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
         eval += mobility[WHITE][piecetype] * value_mobility[piecetype];
     }
-    for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
         eval -= mobility[BLACK][piecetype] * value_mobility[piecetype];
     }
 
