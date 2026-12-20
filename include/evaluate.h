@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chess_types.h"
 #include "position.h"
 
 #include <limits.h>
@@ -27,12 +28,24 @@ const static uint32_t piece_values[PIECETYPE_NB] = {
     [KING]   = 0,
 };
 
-#define VALUE_TEMPO 15
-#define VALUE_DOUBLE_PAWNS -20
-#define VALUE_ISOLATED_PAWNS -20
-#define VALUE_BISHOP_PAIR 40
-#define VALUE_ROOK_ON_OPEN 25
-#define VALUE_ROOK_ON_HALF_OPEN 15
+enum {
+    VALUE_TEMPO = 15,
+    VALUE_DOUBLE_PAWNS = -20,
+    VALUE_ISOLATED_PAWNS = -20,
+    VALUE_PASS_PAWNS  = 60,
+    VALUE_BISHOP_PAIR  = 40,
+    VALUE_ROOK_ON_OPEN = 25,
+    VALUE_ROOK_ON_HALF_OPEN = 15,
+};
+
+const static int32_t value_mobility[PIECETYPE_NB] = {
+    [PAWN]   = 0,
+    [KNIGHT] = 3,
+    [BISHOP] = 3,
+    [ROOK]   = 4,
+    [QUEEN]  = 5,
+    [KING]   = -5,
+};
 
 #define MAX_PHASE (2 * (2 * VALUE_KNIGHT + 2 * VALUE_BISHOP + 2 * VALUE_ROOK + VALUE_QUEEN))
 

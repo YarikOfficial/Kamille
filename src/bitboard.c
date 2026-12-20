@@ -144,19 +144,9 @@ void bb_on_empty_attacks_init() {
     // Атаки на пустой доске
     // Пешки
     for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
-        const square_t nw = sq + NORTH_WEST;
-        const square_t ne = sq + NORTH_EAST;
-        const square_t sw = sq + SOUTH_WEST;
-        const square_t se = sq + SOUTH_EAST;
-
-        if (is_square_valid(nw) && dist_square(sq, nw) == 1)
-            bb_set(&raw_attacks_pawn[WHITE][sq], nw);
-        if (is_square_valid(ne) && dist_square(sq, ne) == 1)
-            bb_set(&raw_attacks_pawn[WHITE][sq], ne);
-        if (is_square_valid(sw) && dist_square(sq, sw) == 1)
-            bb_set(&raw_attacks_pawn[BLACK][sq], sw);
-        if (is_square_valid(se) && dist_square(sq, se) == 1)
-            bb_set(&raw_attacks_pawn[BLACK][sq], se);
+        bb_t bb = bb_square(sq);
+        raw_attacks_pawn[WHITE][sq] = shift_ne(bb) | shift_nw(bb);
+        raw_attacks_pawn[BLACK][sq] = shift_se(bb) | shift_sw(bb);
     }
     for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
         // Король и конь

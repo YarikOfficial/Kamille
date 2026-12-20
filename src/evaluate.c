@@ -1,6 +1,7 @@
 #include <limits.h>
 
 #include "evaluate.h"
+#include "bitboard.h"
 #include "chess_types.h"
 #include "position.h"
 
@@ -12,6 +13,9 @@ int evaluate(position_t *pos) {
     int phase = 0; // Фаза игры
     int value_mg[PIECETYPE_NB] = {};
     int value_eg[PIECETYPE_NB] = {};
+    // Мобильность фигур для эвристики
+    int mobility[COLOR_NB][PIECETYPE_NB] = {};
+    bb_t everybody = occupancy_all(pos);
 
     for (color_t col = 0; col < COLOR_NB; ++col) {
         for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
@@ -24,18 +28,34 @@ int evaluate(position_t *pos) {
                 value_eg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + eg_pst[piece][sq]);
                 // Добавляем фигуры кроме пешек в фазу
                 if (piecetype != PAWN) phase += piece_values[piecetype];
+
+                // Мобильность фигур
+                bb_t moves = bb_attacks(piecetype, sq, everybody);
+                moves &= ~pos->occupancy[col];
+                mobility[col][piecetype] += bb_popcount(moves);
             }
         }
     }
 
+    // Генерируем оценку
     int eval = 0;
-    // Сглаживаем эндшпиль и миттельшпиль
+    // Ограничиваем фазу (если вдруг станет больше фигур)
     if (phase > MAX_PHASE) phase = MAX_PHASE;
-    for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+    // Сглаживаем эндшпиль и миттельшпиль
+    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
         eval += phase_lerp(phase, value_mg[piecetype], value_eg[piecetype]);
     }
 
-    // Эвристики
+    // ЭВРИСТИКИ
+    // Мобильность
+    for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+        eval += mobility[WHITE][piecetype] * value_mobility[piecetype];
+    }
+    for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
+        eval -= mobility[BLACK][piecetype] * value_mobility[piecetype];
+    }
+
+    // Считаем фигуры
     bb_t pawns[COLOR_NB] = {
         get_piece_bb(pos, PAWN, BLACK),
         get_piece_bb(pos, PAWN, WHITE)
@@ -75,15 +95,43 @@ int evaluate(position_t *pos) {
             eval += file_nrooks[WHITE] * VALUE_ROOK_ON_HALF_OPEN;
         if (file_npawns[WHITE] > 0 && file_npawns[BLACK] == 0)
             eval -= file_nrooks[BLACK] * VALUE_ROOK_ON_HALF_OPEN;
-        // Изолированные пешки
+        // Считаем пешек соседей
         bb_t east_file = shift_e(file);
         bb_t west_file = shift_w(file);
         int neighbours[COLOR_NB] = {
             bb_popcount(pawns[BLACK] & (east_file | west_file)),
             bb_popcount(pawns[WHITE] & (east_file | west_file))
         };
+        // Изолированные пешки
         if (neighbours[WHITE] == 0) eval += file_npawns[WHITE] * VALUE_ISOLATED_PAWNS;
         if (neighbours[BLACK] == 0) eval -= file_npawns[BLACK] * VALUE_ISOLATED_PAWNS;
+    }
+    // Проходные пешки
+    bb_t wpawn = pawns[WHITE];
+    while (wpawn) {
+        square_t sq = bb_pop(&wpawn);
+        bb_t file = bb_file(get_file(sq));
+        uint8_t rank = get_rank(sq);
+
+        bb_t mask = ~UINT64_C(0);
+        mask <<= 8 * (rank + 1);
+        mask &= file | shift_e(file) | shift_w(file);
+
+        if ((pawns[BLACK] & mask) == 0) 
+            eval += VALUE_PASS_PAWNS * (rank + 1) / RANKS;
+    }
+    bb_t bpawn = pawns[BLACK];
+    while (bpawn) {
+        square_t sq = bb_pop(&bpawn);
+        bb_t file = bb_file(get_file(sq));
+        uint8_t rank = get_rank(sq);
+
+        bb_t mask = ~UINT64_C(0);
+        mask >>= 8 * (RANKS - rank);
+        mask &= file | shift_e(file) | shift_w(file);
+
+        if ((pawns[WHITE] & mask) == 0) 
+            eval -= VALUE_PASS_PAWNS * (RANKS - rank) / RANKS;
     }
 
     // Пара слонов
