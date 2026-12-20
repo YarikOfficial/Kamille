@@ -6,8 +6,7 @@
 bb_t raw_attacks_pieces[PIECETYPE_NB][SQUARE_NB];
 bb_t raw_attacks_pawn[COLOR_NB][SQUARE_NB];
 
-bb_t magic_attacks_rook[SQUARE_NB][4096];
-bb_t magic_attacks_bishop[SQUARE_NB][512];
+bb_t magic_attacks[SQUARE_NB * 2 * (1 << 12)];
 
 magic_t rook_magics[SQUARE_NB];
 magic_t bishop_magics[SQUARE_NB];
@@ -23,8 +22,22 @@ void bb_print(bb_t bb) {
     }
 }
 
+static uint64_t find_magic(bb_t raw_attacks) {
+    return 0;
+}
+
 void magic_init() {
+    bb_t *ptr = magic_attacks;
     for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {
+        magic_t *magic_entry = &rook_magics[sq];
+
+        magic_entry->moves = magic_attacks;
+        magic_entry->shift = 12;
+        magic_entry->magic = find_magic(raw_attacks_pieces[ROOK][sq]);
+        magic_entry->mask = 0;
+
+        bb_t edges = ((BB_RANK_1 | BB_RANK_8) & ~bb_square_rank(sq))
+                   | ((BB_FILE_A | BB_FILE_H) & ~bb_square_file(sq));
         
     }
 }
@@ -72,23 +85,10 @@ void bb_on_empty_attacks_init() {
                 bb_set(&raw_attacks_pieces[KING][sq], king_to);
         }
 
-        // Маска pro убирает крайние дальние поля, не влияющие на результат
-        bb_t relevant = ~BB_FILE_A & ~BB_FILE_H & ~BB_RANK_1 & ~BB_RANK_8;
-        bb_t bb_sq = bb_square(sq);
-        // Добавляем край на котором стоим
-        relevant = bb_sq & BB_FILE_A ? relevant | BB_FILE_A : relevant;
-        relevant = bb_sq & BB_FILE_H ? relevant | BB_FILE_H : relevant;
-        relevant = bb_sq & BB_RANK_1 ? relevant | BB_RANK_1 : relevant;
-        relevant = bb_sq & BB_RANK_8 ? relevant | BB_RANK_8 : relevant;
-        // Убираем углы доски
-        relevant &= ~bb_square(SQ_A1) & ~bb_square(SQ_A8) & ~bb_square(SQ_H1) & ~bb_square(SQ_H8);
-        // Убираем исходную клетку
-        relevant &= ~bb_sq;
-        
         // Скользящие
         for (int i = 0; i < 4; ++i) {
-            raw_attacks_pieces[ROOK][sq]   |= dumb7fill(dirs_rook[i], bb_square(sq), relevant);
-            raw_attacks_pieces[BISHOP][sq] |= dumb7fill(dirs_bishop[i], bb_square(sq), relevant);
+            raw_attacks_pieces[ROOK][sq]   |= dumb7fill(dirs_rook[i], bb_square(sq), ~UINT64_C(0));
+            raw_attacks_pieces[BISHOP][sq] |= dumb7fill(dirs_bishop[i], bb_square(sq), ~UINT64_C(0));
         }
     }
     for (square_t sq = SQ_A1; sq <= SQ_H8; ++sq) {

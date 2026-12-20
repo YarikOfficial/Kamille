@@ -26,33 +26,12 @@ static const bb_t BB_RANK_6 = UINT64_C(0x0000FF0000000000);
 static const bb_t BB_RANK_7 = UINT64_C(0x00FF000000000000);
 static const bb_t BB_RANK_8 = UINT64_C(0xFF00000000000000);
 
-enum {
-    RANK_1,
-    RANK_2,
-    RANK_3,
-    RANK_4,
-    RANK_5,
-    RANK_6,
-    RANK_7,
-    RANK_8,
-};
-enum {
-    FILE_1,
-    FILE_2,
-    FILE_3,
-    FILE_4,
-    FILE_5,
-    FILE_6,
-    FILE_7,
-    FILE_8,
-};
-
 typedef struct magics_s {
+    bb_t *moves;
     uint64_t magic;
     uint64_t mask;
     size_t shift;
 } magic_t;
-
 
 void bb_on_empty_attacks_init();
 
@@ -84,21 +63,17 @@ static inline bb_t bb_attacks_knight(square_t sq) {
 static inline bb_t bb_attacks_bishop(square_t sq, bb_t occ) {
     assert(is_square_valid(sq));
     extern magic_t bishop_magics[SQUARE_NB];
-    extern bb_t magic_attacks_bishop[SQUARE_NB][512];
-
     const magic_t *magic = &bishop_magics[sq];
 
-    return magic_attacks_bishop[sq][magic_index(magic, occ)];
+    return magic->moves[magic_index(magic, occ)];
 }
 
 static inline bb_t bb_attacks_rook(square_t sq, bb_t occ) {
     assert(is_square_valid(sq));
     extern magic_t rook_magics[SQUARE_NB];
-    extern bb_t magic_attacks_rook[SQUARE_NB][4096];
-
     const magic_t *magic = &rook_magics[sq];
 
-    return magic_attacks_rook[sq][magic_index(magic, occ)];
+    return magic->moves[magic_index(magic, occ)];
 }
 
 static inline bb_t bb_attacks_queen(square_t sq, bb_t occ) {
@@ -173,6 +148,26 @@ static inline size_t bb_popcount(bb_t x) {
 static inline bb_t bb_square(square_t sq) {
     assert(is_square_valid(sq));
     return (bb_t)1 << sq;
+}
+
+static inline bb_t bb_rank(uint8_t rank) {
+    assert(is_rank_valid(rank));
+    return BB_RANK_1 << (FILE_NB * rank);
+}
+
+static inline bb_t bb_square_rank(square_t sq) {
+    assert(is_square_valid(sq));
+    return bb_rank(get_rank(sq));
+}
+
+static inline bb_t bb_file(uint8_t file) {
+    assert(is_file_valid(file));
+    return BB_FILE_A << file;
+}
+
+static inline bb_t bb_square_file(square_t sq) {
+    assert(is_square_valid(sq));
+    return bb_file(get_file(sq));
 }
 
 static inline void bb_set(bb_t *bb, square_t sq) {

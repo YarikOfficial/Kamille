@@ -73,6 +73,29 @@ enum {
     SOUTH_WEST = SOUTH + WEST
 };
 
+enum {
+    RANK_1,
+    RANK_2,
+    RANK_3,
+    RANK_4,
+    RANK_5,
+    RANK_6,
+    RANK_7,
+    RANK_8,
+    RANK_NB
+};
+enum {
+    FILE_1,
+    FILE_2,
+    FILE_3,
+    FILE_4,
+    FILE_5,
+    FILE_6,
+    FILE_7,
+    FILE_8,
+    FILE_NB
+};
+
 // COLORS
 static inline color_t color(piece_t piece) {
     return piece >= WHITE_PAWN ? WHITE : BLACK;
@@ -89,8 +112,14 @@ static inline piece_t make_white(piece_t piece) {
 static inline color_t opposite(color_t side) {
     return side == WHITE ? BLACK : WHITE;
 }
-
 // SQUARES
+static inline bool is_rank_valid(uint8_t rank) {
+    return rank < RANK_NB;
+}
+static inline bool is_file_valid(uint8_t file) {
+    return file < FILE_NB;
+}
+
 static inline bool is_square_valid(square_t sq) {
     return sq < SQUARE_NB;
 }
