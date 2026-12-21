@@ -450,7 +450,7 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         }
         else {
             // Late Move Reductions
-            int lmr = (depth >= LMR_DEPTH && !in_check) ? engine.lmrTable[depth][legal_count] : 0;
+            int lmr = (depth >= LMR_DEPTH && !in_check) ? engine.lmrTable[depth][legal_count-1] : 0;
 
             score = -negamax(search, pos, -alpha - 1, -alpha, depth - 1 - lmr, ply + 1);
             // Уменьшенный поиск улучшил
