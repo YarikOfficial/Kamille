@@ -25,7 +25,7 @@ target_include_directories(Kamille PUBLIC include)
 target_link_libraries(Kamille m)
 
 add_executable(KamilleTest
-    test/main.c
+    test/profile.c
     src/engine.c
     src/evaluate.c
     src/make_move.c

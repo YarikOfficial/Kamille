@@ -16,6 +16,7 @@
 #include "zobrist.h"
 #include "fen.h"
 #include "search.h"
+#include "profile.h"
 
 engine_t engine;
 
@@ -110,7 +111,9 @@ void engine_search() {
         search.nodes = 0;
 
         // Ищем лучший ход
+        PSTART(100, "Negamax");
         int score = negamax(&search, &engine.pos, alpha, beta, search.cur_depth, 0);
+        PEND(100);
         // Аккумулируем узлы
         engine.nodes += search.nodes;
         // Если внутри Aspiration Window

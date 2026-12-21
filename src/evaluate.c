@@ -4,12 +4,41 @@
 #include "bitboard.h"
 #include "chess_types.h"
 #include "position.h"
+#include "profile.h"
 
 static inline int phase_lerp(int phase, int mg, int eg) {
     return (eg * (MAX_PHASE - phase) + mg * phase) / MAX_PHASE;
 }
 
 int evaluate(position_t *pos) {
+    PSTART(9, "Eval Get Pieces");
+    // Получаем позиции фигур
+    bb_t pawns[COLOR_NB] = { get_piece_bb(pos, PAWN, BLACK), get_piece_bb(pos, PAWN, WHITE) };
+    bb_t rooks[COLOR_NB] = { get_piece_bb(pos, ROOK, BLACK), get_piece_bb(pos, ROOK, WHITE) };
+    bb_t bishops[COLOR_NB] = { get_piece_bb(pos, BISHOP, BLACK), get_piece_bb(pos, BISHOP, WHITE) };
+    bb_t knights[COLOR_NB] = { get_piece_bb(pos, KNIGHT, BLACK), get_piece_bb(pos, KNIGHT, WHITE) };
+    bb_t queens[COLOR_NB] = { get_piece_bb(pos, QUEEN, BLACK), get_piece_bb(pos, QUEEN, WHITE) };
+    bb_t kings[COLOR_NB] = { find_king(pos, BLACK), find_king(pos, WHITE) };
+    // Считаем фигуры
+    int npawns[COLOR_NB] = { bb_popcount(pawns[BLACK]), bb_popcount(pawns[WHITE]) };
+    int nrooks[COLOR_NB] = { bb_popcount(rooks[BLACK]), bb_popcount(rooks[WHITE]) };
+    int nbishops[COLOR_NB] = { bb_popcount(bishops[BLACK]), bb_popcount(bishops[WHITE]) };
+    int nknights[COLOR_NB] = { bb_popcount(knights[BLACK]), bb_popcount(knights[WHITE]) };
+    int nqueens[COLOR_NB] = { bb_popcount(queens[BLACK]), bb_popcount(queens[WHITE]) };
+    PEND(9);
+
+    // Проверяем ничью по материалу
+    if (npawns[WHITE] + npawns[BLACK] + 
+        nrooks[WHITE] + nrooks[BLACK] + 
+        nqueens[WHITE] + nqueens[BLACK] == 0 
+        &&
+        nknights[WHITE] + nknights[BLACK] + 
+        nbishops[WHITE] + nbishops[BLACK] <= 1)
+    {
+        return VALUE_DRAW;
+    }
+
+    PSTART(10, "Eval Baseline");
     int phase = 0; // Фаза игры
     int value_mg[PIECETYPE_NB] = {};
     int value_eg[PIECETYPE_NB] = {};
@@ -49,29 +78,10 @@ int evaluate(position_t *pos) {
     for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
         eval += phase_lerp(phase, value_mg[piecetype], value_eg[piecetype]);
     }
+    PEND(10);
 
     // ЭВРИСТИКИ
-    // Считаем фигуры
-    bb_t pawns[COLOR_NB] = {
-        get_piece_bb(pos, PAWN, BLACK),
-        get_piece_bb(pos, PAWN, WHITE)
-    };
-    bb_t rooks[COLOR_NB] = {
-        get_piece_bb(pos, ROOK, BLACK),
-        get_piece_bb(pos, ROOK, WHITE)
-    };
-    bb_t bishops[COLOR_NB] = {
-        get_piece_bb(pos, BISHOP, BLACK),
-        get_piece_bb(pos, BISHOP, WHITE)
-    };
-    bb_t queens[COLOR_NB] = {
-        get_piece_bb(pos, QUEEN, BLACK),
-        get_piece_bb(pos, QUEEN, WHITE)
-    };
-    bb_t kings[COLOR_NB] = {
-        find_king(pos, BLACK),
-        find_king(pos, WHITE)
-    };
+    PSTART(11, "Eval Heuristics");
 
     // Мобильность
     for (piecetype_t piecetype = KNIGHT; piecetype <= QUEEN; ++piecetype)
@@ -82,8 +92,8 @@ int evaluate(position_t *pos) {
     // Безопасность короля
     // Виртуальная мобильность
     int nsliding[COLOR_NB] = {
-        bb_popcount(rooks[BLACK]) + bb_popcount(bishops[BLACK]) + bb_popcount(queens[BLACK]),
-        bb_popcount(rooks[WHITE]) + bb_popcount(bishops[WHITE]) + bb_popcount(queens[WHITE]),
+        nrooks[BLACK] + nbishops[BLACK] + nqueens[BLACK],
+        nrooks[WHITE] + nbishops[WHITE] + nqueens[WHITE],
     };
     eval += mobility[WHITE][KING] * value_mobility[KING] * nsliding[BLACK] / 5;
     eval -= mobility[BLACK][KING] * value_mobility[KING] * nsliding[WHITE] / 5;
@@ -164,8 +174,8 @@ int evaluate(position_t *pos) {
     }
 
     // Пара слонов
-    if (bb_popcount(bishops[WHITE]) >= 2) eval += VALUE_BISHOP_PAIR;
-    if (bb_popcount(bishops[BLACK]) >= 2) eval -= VALUE_BISHOP_PAIR;
+    if (nbishops[WHITE] >= 2) eval += VALUE_BISHOP_PAIR;
+    if (nbishops[BLACK] >= 2) eval -= VALUE_BISHOP_PAIR;
 
     // Бонус за право хода
     eval += is_white_move(pos) ? VALUE_TEMPO : -VALUE_TEMPO;
@@ -176,5 +186,6 @@ int evaluate(position_t *pos) {
     if (pawns[WHITE] == 0 && eval <= -MOPUP_THESHHOLD)
         eval -= 4.7 * cmd(kings[WHITE]) + 1.6 * (14 - md(kings[BLACK], kings[WHITE]));
     
+    PEND(11);
     return eval;
 }

@@ -33,6 +33,9 @@ static const bb_t BB_PATH_BLACK_OO  = UINT64_C(0x6000000000000000); // f8, g8
 static const bb_t BB_PATH_WHITE_OOO = UINT64_C(0x000000000000000E); // b1, c1, d1
 static const bb_t BB_PATH_BLACK_OOO = UINT64_C(0x0E00000000000000); // b8, c8, d8
 
+static const bb_t BB_BLACK_SQUARES = UINT64_C(0x5555555555555555);
+static const bb_t BB_WHITE_SQUARES = UINT64_C(0xAAAAAAAAAAAAAAAA);
+
 typedef struct magics_s {
     bb_t *moves;
     uint64_t magic;

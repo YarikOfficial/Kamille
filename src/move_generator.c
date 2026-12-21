@@ -182,10 +182,8 @@ int generate_legal(position_t *pos, move_t *moves) {
     {
         move_t *move = &all[i];
 
-        PSTART(12, "LEG - Legal Check");
         if (is_move_legal(pos, move))
             moves[move_count++] = *move;
-        PEND(12);
     }
     
     return move_count;
@@ -289,10 +287,8 @@ int generate_legal_noisy(position_t *pos, move_t *moves) {
     {
         move_t *move = &all[i];
 
-        PSTART(12, "LEG - Legal Check");
         if (is_move_legal(pos, move))
             moves[move_count++] = *move;
-        PEND(12);
     }
 
     return move_count;

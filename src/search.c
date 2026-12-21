@@ -425,7 +425,12 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         move_t *move = &moves[i];
 
         // Проверка легальности
-        if (is_castle_attacked(pos, side_to_move(pos), move)) continue;
+        PSTART(12, "Legal Check");
+        if (is_castle_attacked(pos, side_to_move(pos), move)) { 
+            PEND(12);
+            continue;
+        }
+        PEND(12);
 
         PSTART(7, "Make/Unmake");
         flags_t old_flags = pos->flags;
@@ -433,12 +438,14 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
         PEND(7);
 
         // Проверка легальности
+        PSTART(12, "Legal Check");
         if (is_king_in_check(pos, opposite(side_to_move(pos)))) {
-            PSTART(7, "Make/Unmake");
+            PEND(12); PSTART(7, "Make/Unmake");
             unmake_move(pos, old_flags, move);
             PEND(7);
             continue;
         }
+        PEND(12);
 
         // Счет легальных ходов
         legal_count++;
