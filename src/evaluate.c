@@ -17,23 +17,25 @@ int evaluate(position_t *pos) {
     int mobility[COLOR_NB][PIECETYPE_NB] = {};
     bb_t everybody = occupancy_all(pos);
 
-    for (color_t col = 0; col < COLOR_NB; ++col) {
+    for (color_t us = 0; us < COLOR_NB; ++us) {
         for (piecetype_t piecetype = PAWN; piecetype <= KING; ++piecetype) {
-            bb_t bb = get_piece_bb(pos, piecetype, col);
+            bb_t bb = get_piece_bb(pos, piecetype, us);
             while (bb) {
                 square_t sq = bb_pop(&bb);
-                const piece_t piece = to_piece(piecetype, col);
+                const piece_t piece = to_piece(piecetype, us);
                 // Добавляем значения фигур в будущую оценку
-                value_mg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + mg_pst[piece][sq]);
-                value_eg[piecetype] += (col == WHITE ? 1 : -1) * (piece_values[piecetype] + eg_pst[piece][sq]);
-                // Добавляем фигуры кроме пешек в фазу
+                value_mg[piecetype] += (us == WHITE ? 1 : -1) * (piece_values[piecetype] + mg_pst[piece][sq]);
+                value_eg[piecetype] += (us == WHITE ? 1 : -1) * (piece_values[piecetype] + eg_pst[piece][sq]);
+
                 if (piecetype != PAWN) {
+                    // Добавляем фигуры кроме пешек в фазу
                     phase += piece_values[piecetype];
 
                     // Мобильность фигур
-                    bb_t moves = bb_attacks(piecetype, sq, everybody);
-                    moves &= ~pos->occupancy[col];
-                    mobility[col][piecetype] += bb_popcount(moves);
+                    piecetype_t virtual_pt = piecetype == KING ? QUEEN : piecetype;
+                    bb_t moves = bb_attacks(virtual_pt, sq, everybody);
+                    moves &= ~pos->occupancy[us];
+                    mobility[us][piecetype] += bb_popcount(moves);
                 }
             }
         }
@@ -49,29 +51,54 @@ int evaluate(position_t *pos) {
     }
 
     // ЭВРИСТИКИ
-    // Мобильность
-    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
-        eval += mobility[WHITE][piecetype] * value_mobility[piecetype];
-    }
-    for (piecetype_t piecetype = KNIGHT; piecetype <= KING; ++piecetype) {
-        eval -= mobility[BLACK][piecetype] * value_mobility[piecetype];
-    }
-
     // Считаем фигуры
     bb_t pawns[COLOR_NB] = {
         get_piece_bb(pos, PAWN, BLACK),
         get_piece_bb(pos, PAWN, WHITE)
     };
-
     bb_t rooks[COLOR_NB] = {
         get_piece_bb(pos, ROOK, BLACK),
         get_piece_bb(pos, ROOK, WHITE)
     };
-
     bb_t bishops[COLOR_NB] = {
         get_piece_bb(pos, BISHOP, BLACK),
         get_piece_bb(pos, BISHOP, WHITE)
     };
+    bb_t queens[COLOR_NB] = {
+        get_piece_bb(pos, QUEEN, BLACK),
+        get_piece_bb(pos, QUEEN, WHITE)
+    };
+    bb_t kings[COLOR_NB] = {
+        find_king(pos, BLACK),
+        find_king(pos, WHITE)
+    };
+
+    // Мобильность
+    for (piecetype_t piecetype = KNIGHT; piecetype <= QUEEN; ++piecetype)
+        eval += mobility[WHITE][piecetype] * value_mobility[piecetype];
+    for (piecetype_t piecetype = KNIGHT; piecetype <= QUEEN; ++piecetype)
+        eval -= mobility[BLACK][piecetype] * value_mobility[piecetype];
+
+    // Безопасность короля
+    // Виртуальная мобильность
+    int nsliding[COLOR_NB] = {
+        bb_popcount(rooks[BLACK]) + bb_popcount(bishops[BLACK]) + bb_popcount(queens[BLACK]),
+        bb_popcount(rooks[WHITE]) + bb_popcount(bishops[WHITE]) + bb_popcount(queens[WHITE]),
+    };
+    eval += mobility[WHITE][KING] * value_mobility[KING] * nsliding[BLACK] / 5;
+    eval -= mobility[BLACK][KING] * value_mobility[KING] * nsliding[WHITE] / 5;
+
+    // Пешечный щит
+    bb_t wshield = bb_square(kings[WHITE]);
+    wshield = shift_nw(wshield) | shift_n(wshield) | shift_ne(wshield);
+    wshield |= shift_n(wshield);
+    eval += bb_popcount(wshield & pawns[WHITE]) * VALUE_PAWN_SHIELD_PER_SQ * nsliding[BLACK] / 5;;
+    bb_t bshield = bb_square(kings[BLACK]);
+    bshield = shift_sw(bshield) | shift_s(bshield) | shift_se(bshield);
+    bshield |= shift_s(bshield);
+    eval -= bb_popcount(bshield & pawns[BLACK]) * VALUE_PAWN_SHIELD_PER_SQ * nsliding[WHITE] / 5;;
+
+    // Пешечный шторм
 
     for (int f = 0; f < FILES; ++f) {
         bb_t file = bb_file(f);
@@ -144,12 +171,10 @@ int evaluate(position_t *pos) {
     eval += is_white_move(pos) ? VALUE_TEMPO : -VALUE_TEMPO;
 
     // Зачистка (Mop-up)
-    square_t bking = find_king(pos, BLACK);
-    square_t wking = find_king(pos, WHITE);
     if (pawns[BLACK] == 0 && eval >= MOPUP_THESHHOLD)
-        eval += 4.7 * cmd(bking) + 1.6 * (14 - md(bking, wking));
+        eval += 4.7 * cmd(kings[BLACK]) + 1.6 * (14 - md(kings[BLACK], kings[WHITE]));
     if (pawns[WHITE] == 0 && eval <= -MOPUP_THESHHOLD)
-        eval -= 4.7 * cmd(wking) + 1.6 * (14 - md(bking, wking));
+        eval -= 4.7 * cmd(kings[WHITE]) + 1.6 * (14 - md(kings[BLACK], kings[WHITE]));
     
     return eval;
 }

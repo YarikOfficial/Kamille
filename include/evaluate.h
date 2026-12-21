@@ -38,6 +38,8 @@ enum {
     VALUE_BISHOP_PAIR  = 40,
     VALUE_ROOK_ON_OPEN = 25,
     VALUE_ROOK_ON_HALF_OPEN = 15,
+    VALUE_PAWN_SHIELD_PER_SQ = 8,
+    VALUE_PAWN_STORM_PER_SQ = -12,
 };
 
 const static int32_t value_mobility[PIECETYPE_NB] = {
@@ -46,7 +48,7 @@ const static int32_t value_mobility[PIECETYPE_NB] = {
     [BISHOP] = 3,
     [ROOK]   = 4,
     [QUEEN]  = 2,
-    [KING]   = -5,
+    [KING]   = -2,
 };
 
 #define MAX_PHASE (2 * (2 * VALUE_KNIGHT + 2 * VALUE_BISHOP + 2 * VALUE_ROOK + VALUE_QUEEN))
