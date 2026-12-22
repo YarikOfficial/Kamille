@@ -22,9 +22,11 @@
 #define PRIORITY_PROMOTE_Q  5000
 #define PRIORITY_CAPTURE    3000 // +- MVV-LVA
 #define PRIORITY_KILLER     2000
-#define PRIORITY_SEE        2000
+#define PRIORITY_SEE_GOOD   0
+#define PRIORITY_SEE_BAD   -5000
 #define PRIORITY_PROMOTE_N  1500
 #define PRIORITY_HISTORY    4
+#define PRIORITY_ILLEGAL   -100000
 
 #define TT_SIZE (1 << 22) // Баланс между размером и скоростью
 #define TT_MASK (TT_SIZE - 1)

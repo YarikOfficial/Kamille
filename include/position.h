@@ -91,7 +91,12 @@ static inline void piece_reset(position_t *pos, piece_t piece, square_t sq) {
     if (pos->mailbox[sq] == piece) pos->mailbox[sq] = PIECE_NONE;
 }
 
+// ATACKS
 bool is_square_attacked(position_t *pos, square_t sq, color_t by_side);
+
+square_t get_smallest_attacker(position_t *pos, square_t sq, color_t by_side);
+
+bb_t attacks_to(position_t *pos, square_t sq, color_t by_side);
 
 // KING
 static inline square_t find_king(position_t *pos, color_t side) {

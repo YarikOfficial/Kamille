@@ -47,7 +47,7 @@ static bool is_move_legal(position_t *pos, move_t *move) {
     return legal;
 }
 
-static int generate_promotes(move_t *moves, color_t us, 
+static int create_promotes(move_t *moves, color_t us, 
     square_t from, square_t to, piece_t piece, piece_t capture) 
 {
     size_t count = 0;
@@ -61,6 +61,35 @@ static int generate_promotes(move_t *moves, color_t us,
     }
 
     return count;
+}
+
+int create_moves(position_t *pos, move_t *moves, piecetype_t piecetype, square_t from, square_t to, color_t us) {
+    if (piecetype == PAWN) {
+        const uint8_t promote_rank = us == WHITE ? RANK_8 : RANK_1;
+        if (get_rank(to) == promote_rank) { 
+            return create_promotes(moves, us, from, to, get_piece(pos, from), get_piece(pos, to));
+        }
+        else {
+            bool is_ep = to == pos->flags.ep_target;
+            move_t move = {
+                .from=from, .to=to,
+                .piece=to_piece(piecetype, us), get_piece(pos, to),
+                .promote_to=PIECE_NONE, .castle=false, .en_passant=is_ep
+            };
+            moves[0] = move;
+            return 1;
+        }
+    }
+    else {
+        const bool castle = piecetype == KING && dist_file(from, to) >= 2;
+        move_t move = {
+            .from=from, .to=to,
+            .piece=to_piece(piecetype, us), get_piece(pos, to),
+            .promote_to=PIECE_NONE, .castle=castle, .en_passant=false
+        };
+        moves[0] = move;
+        return 1;
+    }
 }
 
 static int generate_pawn_moves(position_t *pos, move_t *moves, color_t us) {
@@ -95,18 +124,7 @@ static int generate_pawn_moves(position_t *pos, move_t *moves, color_t us) {
         // Генерируем ходы
         while (moves_valid) {
             square_t to = bb_pop(&moves_valid);
-            if (get_rank(to) == promote_rank) {
-                count += generate_promotes(moves + count, us, from, to, piece, get_piece(pos, to));
-            }
-            else {
-                bool is_ep = to == pos->flags.ep_target;
-                move_t move = {
-                    .from=from, .to=to,
-                    .piece=piece, get_piece(pos, to),
-                    .promote_to=PIECE_NONE, .castle=false, .en_passant=is_ep
-                };
-                moves[count++] = move;
-            }
+            count += create_moves(pos, moves + count, PAWN, from, to, us);
         }
     }
 
@@ -146,14 +164,7 @@ static int generate_piece_moves(position_t *pos, move_t *moves, piecetype_t piec
         // Генерируем ходы
         while (moves_valid) {
             const square_t to = bb_pop(&moves_valid);
-
-            const bool castle = piecetype == KING && dist_file(from, to) >= 2;
-            move_t move = {
-                .from=from, .to=to,
-                .piece=to_piece(piecetype, us), get_piece(pos, to),
-                .promote_to=PIECE_NONE, .castle=castle, .en_passant=false
-            };
-            moves[count++] = move;
+            count += create_moves(pos, moves + count, piecetype, from, to, us);
         }
     }
 
@@ -215,18 +226,7 @@ static int generate_noisy_pawn_moves(position_t *pos, move_t *moves, color_t us)
         // Генерируем ходы
         while (moves_valid) {
             square_t to = bb_pop(&moves_valid);
-            if (get_rank(to) == promote_rank) {
-                count += generate_promotes(moves + count, us, from, to, piece, get_piece(pos, to));
-            }
-            else {
-                bool is_ep = to == pos->flags.ep_target;
-                move_t move = {
-                    .from=from, .to=to,
-                    .piece=piece, get_piece(pos, to),
-                    .promote_to=PIECE_NONE, .castle=false, .en_passant=is_ep
-                };
-                moves[count++] = move;
-            }
+            count += create_moves(pos, moves + count, PAWN, from, to, us);
         }
     }
 
@@ -252,13 +252,7 @@ static int generate_noisy_piece_moves(position_t *pos, move_t *moves, piecetype_
         // Генерируем ходы
         while (moves_valid) {
             const square_t to = bb_pop(&moves_valid);
-
-            move_t move = {
-                .from=from, .to=to,
-                .piece=to_piece(piecetype, us), get_piece(pos, to),
-                .promote_to=PIECE_NONE, .castle=false, .en_passant=false
-            };
-            moves[count++] = move;
+            count += create_moves(pos, moves + count, piecetype, from, to, us);
         }
     }
 

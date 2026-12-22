@@ -140,20 +140,51 @@ static inline int MVV_LVA(int value, piece_t victim, piece_t attacker) {
     return value + (make_white(victim) - make_white(attacker));
 }
 
-piece_t get_smallest_attacker() {
-    return PIECE_NONE;
-}
+static int CaptureSEE(position_t *pos, move_t *move) {
+    if (type(move->capture) == KING) return PRIORITY_ILLEGAL;
 
-static bool SEE(move_t *move) {
-    // int value = 0;   
-    // piece_t piece = get_smallest_attacker();
-    // if (!match_piece(piece, PIECE_NONE))
-    // {
-    //     // capture
-    //     // recursion
-    //     // uncapture
-    // }
-    return false;
+    position_t pos_copy;
+    memcpy(pos_copy.mailbox, pos->mailbox, sizeof(pos->mailbox));
+    memcpy(pos_copy.pieces, pos->pieces, sizeof(pos->pieces));
+    memcpy(pos_copy.occupancy, pos->occupancy, sizeof(pos->occupancy));
+
+    int gain[SEARCH_DEPTH_MAX], d = 0;
+    color_t them = opposite(side_to_move(pos));
+
+    gain[d] = move->en_passant ? piece_values[PAWN] 
+                               : piece_values[type(move->capture)];
+
+    piece_t attacker = move->piece;
+
+    if (move->promote_to != PIECE_NONE) {
+        gain[d] += piece_values[type(move->promote_to)] - VALUE_PAWN;
+        attacker = move->promote_to;
+    }
+
+    piece_reset(&pos_copy, move->piece, move->from);
+    if (move->en_passant) {
+        square_t captured_sq = move->to + (is_white(move->piece) ? SOUTH : NORTH);
+        piece_t captured_piece = to_piece(PAWN, opposite(side_to_move(pos)));
+        piece_reset(&pos_copy, captured_piece, captured_sq);
+    }
+
+    while(1) {
+        d++;
+        gain[d] = piece_values[type(attacker)] - gain[d-1];
+
+        square_t from = get_smallest_attacker(&pos_copy, move->to, them);
+        if (from == SQUARE_NONE) break;
+
+        attacker = get_piece(&pos_copy, from);
+        piece_reset(&pos_copy, attacker, from);
+
+        them = opposite(them);
+    }
+
+    while (--d) gain[d-1] = gain[d] > -gain[d-1] ? -gain[d] : gain[d-1];
+
+    return gain[0] >= 0 ? PRIORITY_SEE_GOOD
+                        : PRIORITY_SEE_BAD + gain[0];
 }
 
 static bool is_killer(search_t *search, move_t *move, int ply) {
@@ -163,7 +194,7 @@ static bool is_killer(search_t *search, move_t *move, int ply) {
     return false;
 }
 
-static void move_order(search_t *search, position_t *pos, move_t moves[], uint32_t priority[], int move_count, move_t *hash_move, int ply) {
+static void move_order(search_t *search, position_t *pos, move_t moves[], int32_t priority[], int move_count, move_t *hash_move, int ply, bool qsearch) {
     memset(priority, 0, move_count * sizeof(uint32_t));
 
     for (int m = 0; m < move_count; ++m) {
@@ -173,20 +204,20 @@ static void move_order(search_t *search, position_t *pos, move_t moves[], uint32
         if (match_move(move, hash_move)) priority[m] += PRIORITY_TT_BEST;
         // Captures
         if (is_capture(move))       priority[m] += MVV_LVA(PRIORITY_CAPTURE, move->capture, move->piece);
-        // History
-        uint64_t history = search->history[is_white_move(pos)][move->from][move->to];
-        if (!is_capture(move))      priority[m] += history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
+        // SEE
+        if (!qsearch && is_capture(move)) priority[m] += CaptureSEE(pos, move);
         // Promotions
         if (move->promote_to == WHITE_QUEEN || move->promote_to == BLACK_QUEEN)  priority[m] += PRIORITY_PROMOTE_Q;
         if (move->promote_to == WHITE_KNIGHT || move->promote_to == BLACK_KNIGHT) priority[m] += PRIORITY_PROMOTE_N;
-        // SEE
-        if (SEE(move))       priority[m] += PRIORITY_SEE;
         // Killer
         if (is_killer(search, move, ply)) priority[m] += PRIORITY_KILLER;
+        // History
+        uint64_t history = search->history[is_white_move(pos)][move->from][move->to];
+        if (!is_capture(move))      priority[m] += history * PRIORITY_HISTORY / search->cur_depth / search->cur_depth;
     }
 }
 
-static int find_priority_move(uint32_t priority[], int from, int move_count) {
+static int find_priority_move(int32_t priority[], int from, int move_count) {
     int best = from;
     for (int i = from; i < move_count; ++i)
         if (priority[i] > priority[best])
@@ -200,8 +231,8 @@ static inline void swap_moves(move_t *a, move_t *b) {
     *b = t;
 }
 
-static inline void swap_prio(uint32_t *a, uint32_t *b) {
-    uint32_t t = *a;
+static inline void swap_prio(int32_t *a, int32_t *b) {
+    int32_t t = *a;
     *a = *b;
     *b = t;
 }
@@ -259,9 +290,9 @@ static int quiescence(search_t *search, position_t *pos, uint32_t ply, int alpha
 
     if (in_check && move_count == 0) return -(VALUE_MATE - ply);
 
-    uint32_t priority[MOVES_MAX];
+    int32_t priority[MOVES_MAX];
     move_t move_none = MOVE_NONE;
-    move_order(search, pos, moves, priority, move_count, &move_none, ply);
+    move_order(search, pos, moves, priority, move_count, &move_none, ply, true);
 
     // Проверяем дочерние узлы
     int legal_count = 0;
@@ -404,8 +435,8 @@ int negamax(search_t *search, position_t *pos, int alpha, int beta, uint32_t dep
     // Определяем порядок ходов
     move_t hash_move = pos_hash_peek(pos) == tt_entry.hash ? tt_entry.best_move : MOVE_NONE;
 
-    uint32_t priority[MOVES_MAX];
-    move_order(search, pos, moves, priority, move_count, &hash_move, ply);
+    int32_t priority[MOVES_MAX];
+    move_order(search, pos, moves, priority, move_count, &hash_move, ply, false);
 
     PEND(6);
 

@@ -18,6 +18,8 @@ typedef struct move_s {
 // CORE
 bool is_castle_attacked(position_t *pos, color_t side, move_t *move);
 
+int create_moves(position_t *pos, move_t *moves, piecetype_t piecetype, square_t from, square_t to, color_t us);
+
 int generate_legal(position_t *pos, move_t *moves);
 int generate_pseudo(position_t *pos, move_t *moves);
 int generate_noisy_pseudo(position_t *pos, move_t *moves);
